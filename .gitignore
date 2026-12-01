@@ -64,3 +64,6 @@ app.*.map.json
 *.jks
 *.keystore
 key.properties
+
+# Local SSH keys
+/.ssh/
