@@ -88,7 +88,11 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      // Pas de pumpAndSettle : la popup s'ouvre au bout de bustRevealDelay, et si
+      // les images des dés arrivent tard (CI chargée) les trames qu'elles
+      // relancent avancent l'horloge jusque-là ; pumpAndSettle laisserait alors
+      // l'anneau courir jusqu'au bout, et la popup se refermerait aussitôt.
+      await tester.pump();
       await tester.pump(GameScreen.bustRevealDelay);
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.byType(AlertDialog), findsOneWidget);
@@ -1611,6 +1615,11 @@ void main() {
     container.read(gameProvider.notifier).debugLoadState(
           engine,
           const GameSetup(playerNames: ['Alice', 'Bob']),
+          // Le tour de Bob démarre seul sur 5 dés neufs, et son premier lancer part
+          // seul aussi (s'arrêter est impossible) : au hasard, il craque une fois sur
+          // treize et la popup couvre l'historique. Ici il ne craque pas, et laisse
+          // un vrai choix (combien de 5 garder) : le tour s'arrête là.
+          random: ScriptedRandom([5, 5, 2, 3, 4]),
         );
 
     await tester.pumpWidget(
