@@ -8,10 +8,10 @@ import '../../game/game_recording.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/game_providers.dart';
 import '../../state/online_providers.dart';
+import '../navigation.dart';
 import '../sound_effects.dart';
 import '../widgets/app_top_bar.dart';
 import '../widgets/dice_off_board.dart';
-import '../navigation.dart';
 import 'game_screen.dart';
 
 /// Le tirage au sort d'une partie en ligne. Le serveur l'a déjà entièrement
@@ -122,8 +122,6 @@ class _OnlineDiceOffScreenState extends ConsumerState<OnlineDiceOffScreen> {
     String nameOf(int seat) => seat < seats.length ? seats[seat].name : '${seat + 1}';
     final state = _steps[_shown];
 
-    // Le signal de départ du premier joueur, ou à défaut son premier coup : les
-    // autres entrent dans la partie.
     // Je regardais (en attendant le départ) une partie que tous ses joueurs ont quittée.
     ref.listen(onlineNoticeProvider, (previous, next) {
       if (next == null || next.serial == previous?.serial || next.notice != OnlineNotice.spectatedGameClosed) return;
@@ -131,6 +129,8 @@ class _OnlineDiceOffScreenState extends ConsumerState<OnlineDiceOffScreen> {
       popToHome(context);
       messenger.showSnackBar(SnackBar(content: Text(l10n.onlineSpectatedGameClosedNotice)));
     });
+    // Le signal de départ du premier joueur, ou à défaut son premier coup : les
+    // autres entrent dans la partie.
     ref.listen<bool>(onlineSessionProvider.select((s) => s.begun), (_, begun) {
       if (begun) _play();
     });

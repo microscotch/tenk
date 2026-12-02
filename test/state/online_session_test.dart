@@ -1169,6 +1169,20 @@ void main() {
       expect(transport.channels, hasLength(2), reason: 'aucune reconnexion');
     });
 
+    test('le dernier coup reçu, puis une coupure : le salon fermé ne m\'ôte pas le résultat', () async {
+      await watching(fullJournal());
+      expect(container.read(gameProvider)!.gameOver, isTrue);
+      await transport.current.serverDrops();
+      await settle();
+      transport.current.serverSends(ServerMessage.error(ErrorCode.roomNotFound));
+      await settle();
+      expect(container.read(onlineNoticeProvider), isNull, reason: 'la partie a fini normalement');
+      expect(container.read(gameProvider)!.gameOver, isTrue, reason: 'le résultat se lit encore');
+      await transport.current.serverDrops();
+      await settle();
+      expect(transport.channels, hasLength(3), reason: 'plus de tentative');
+    });
+
     test('un closed hors spectateur est ignoré', () async {
       await joinedAndStarted(0, serverJournal());
       transport.current.serverSends(ServerMessage.closed());

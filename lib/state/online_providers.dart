@@ -811,11 +811,13 @@ class OnlineSession extends Notifier<OnlineState> {
   /// Le salon que je regardais s'est fermé (tous ses joueurs sont partis) : je
   /// rentre, avec un mot pour dire pourquoi. Une partie déjà finie, elle, reste à
   /// l'écran : son résultat s'y lit encore, et rien ne cherche à se reconnecter.
+  /// Finie selon le salon (`over`) ou selon le journal : la coupure a pu tomber
+  /// entre le dernier coup et le `room` qui l'annonçait.
   void _onSpectatedGameClosed() {
     if (!state.spectating) return;
     _watching = null;
     _takeover = false;
-    if (state.phase == RoomPhase.over) return;
+    if (state.phase == RoomPhase.over || ref.read(gameProvider)?.gameOver == true) return;
     ref.read(onlineNoticeProvider.notifier).raise(OnlineNotice.spectatedGameClosed);
     unawaited(leave(tellServer: false));
   }
