@@ -221,16 +221,9 @@ class _MenuDiePictureState extends State<_MenuDiePicture> {
 /// du menu et de l'icône de l'app.
 const double _perspectiveDistance = 3.0;
 
-/// La hauteur de la caméra des dés de l'accueil et de l'icône : vue de 30°
-/// au-dessus de la table.
+/// La hauteur de la caméra des dés de l'accueil, de l'icône et des trois dés de
+/// la barre d'action de l'écran de jeu : vue de 30° au-dessus de la table.
 const double _menuPitch = 30 * math.pi / 180;
-
-/// La hauteur de la caméra du dé central de la barre d'action de l'écran de jeu
-/// (Lancer, ou le dé gris du tour d'un autre — voir [ActionDie]) : vu de 43°
-/// au-dessus de la table, pour que le dessus (l'as, ce que fait le joueur) soit
-/// aussi lisible que les flancs. Il est vu de biais exact ([_cornerYaw]) :
-/// flancs égaux, le « 10 » comme le « K ».
-const double _actionPitch = 43 * math.pi / 180;
 
 /// L'angle du dé Stop de la barre d'action : celui des dés de l'accueil
 /// ([_menuYaw]) en miroir, tourné de 12° vers la droite. Les deux dés latéraux,
@@ -967,10 +960,11 @@ class ActionDie extends StatelessWidget {
         );
 
   /// L'angle de vue du dé selon son rôle : le dé central (Lancer, ou le dé gris
-  /// du tour d'un autre) de biais exact, vu de plus haut ([_actionPitch]) ; les
-  /// deux dés latéraux vus comme ceux de l'accueil, en miroir l'un de l'autre.
+  /// du tour d'un autre) de biais exact ([_cornerYaw] : flancs égaux, le « 10 »
+  /// comme le « K ») ; les deux dés latéraux tournés comme ceux de l'accueil, en
+  /// miroir l'un de l'autre. Tous trois vus de la même hauteur ([_menuPitch]).
   (double yaw, double pitch) get _view => switch (kind) {
-        ActionDieKind.roll || ActionDieKind.observed => (_cornerYaw, _actionPitch),
+        ActionDieKind.roll || ActionDieKind.observed => (_cornerYaw, _menuPitch),
         ActionDieKind.exchange => (_menuYaw, _menuPitch),
         ActionDieKind.stop => (_mirroredMenuYaw, _menuPitch),
       };
