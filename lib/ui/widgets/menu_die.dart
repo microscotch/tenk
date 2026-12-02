@@ -227,7 +227,7 @@ const double _menuPitch = 30 * math.pi / 180;
 
 /// La hauteur de la caméra du dé central de la barre d'action de l'écran de jeu
 /// (Lancer, ou le dé gris du tour d'un autre — voir [ActionDie]) : vu de 43°
-/// au-dessus de la table, pour que le dessus (l'as, la pastille du joueur) soit
+/// au-dessus de la table, pour que le dessus (l'as, ce que fait le joueur) soit
 /// aussi lisible que les flancs. Il est vu de biais exact ([_cornerYaw]) :
 /// flancs égaux, le « 10 » comme le « K ».
 const double _actionPitch = 43 * math.pi / 180;
@@ -695,7 +695,7 @@ void paintAppIconDie(Canvas canvas, Size size, {required Color color, required C
 }
 
 /// Ce que porte une face visible d'un [ActionDie] : une icône, des pips, un
-/// texte, la pastille d'un joueur, ou un émoji.
+/// texte, ou un émoji.
 @immutable
 sealed class DieMark {
   const DieMark();
@@ -705,10 +705,6 @@ sealed class DieMark {
 
   /// Les pips de [value] (1 à 6), gravés comme sur les dés du jeu.
   const factory DieMark.pips(int value) = _PipsMark;
-
-  /// La pastille d'un joueur, posée sur la face : un disque de [color] portant
-  /// sa lettre [letter], ou son animal [emoji] à la place.
-  const factory DieMark.avatar({required Color color, required String letter, String? emoji}) = _AvatarMark;
 
   /// Le texte [text] gravé, dans le style [style] (sa taille est fixée ici) :
   /// le « 10 » et le « K » du dé de l'icône de l'app.
@@ -826,56 +822,8 @@ class _PipsMark extends DieMark {
   int get hashCode => value.hashCode;
 }
 
-class _AvatarMark extends DieMark {
-  final Color color;
-  final String letter;
-  final String? emoji;
-  const _AvatarMark({required this.color, required this.letter, this.emoji});
-
-  @override
-  String get _id => 'avatar:${color.toARGB32()}:$letter:${emoji ?? ''}';
-
-  @override
-  void _paint(Canvas canvas, double unit, Color ink, bool facing) {
-    final center = Offset(unit / 2, unit / 2);
-    final radius = unit * 0.38;
-    if (!facing) {
-      canvas.drawCircle(center, radius, Paint()..color = color.withValues(alpha: 0.3));
-      return;
-    }
-    // Une pastille collée sur la face, comme dans la liste des joueurs : pas
-    // gravée, pour garder sa couleur.
-    canvas.drawCircle(center, radius, Paint()..color = color);
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..color = Colors.black.withValues(alpha: 0.35)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = unit * 0.03,
-    );
-    final animal = emoji;
-    final text = animal != null
-        ? _emojiPainter(animal, unit * 0.4)
-        : (TextPainter(
-            text: TextSpan(
-              text: letter,
-              style: TextStyle(fontSize: unit * 0.4, height: 1, fontWeight: FontWeight.w700, color: Colors.white),
-            ),
-            textDirection: TextDirection.ltr,
-          )..layout());
-    text.paint(canvas, center - Offset(text.width / 2, text.height / 2));
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      other is _AvatarMark && other.color == color && other.letter == letter && other.emoji == emoji;
-  @override
-  int get hashCode => Object.hash(color, letter, emoji);
-}
-
-/// Un émoji en couleurs de [fontSize], prêt à peindre : la pastille animale
-/// ([_AvatarMark]) et l'émoji d'une face ([_EmojiMark]).
+/// Un émoji en couleurs de [fontSize], prêt à peindre : l'émoji d'une face
+/// ([_EmojiMark]).
 TextPainter _emojiPainter(String emoji, double fontSize) => TextPainter(
       text: TextSpan(
         text: emoji,
@@ -893,7 +841,7 @@ class _EmojiMark extends DieMark {
 
   @override
   void _paint(Canvas canvas, double unit, Color ink, bool facing) {
-    // L'émoji en couleurs, posé sur la face comme la pastille : ni gravé ni
+    // L'émoji en couleurs, posé sur la face : ni gravé ni
     // teinté. Vu à travers le dé (une face cachée), il n'est qu'un reflet.
     final text = _emojiPainter(emoji, unit * 0.62);
     final at = Offset((unit - text.width) / 2, (unit - text.height) / 2);
@@ -952,7 +900,7 @@ enum ActionDieKind {
 ///
 /// Sans [onPressed], le dé est inerte. [dimmed] le délave alors et le grise
 /// comme un [MenuDie] désactivé ; un dé [ActionDieKind.observed] est déjà gris
-/// et garde ses couleurs (la pastille du joueur doit rester lisible).
+/// et garde ses couleurs (ses marques doivent rester lisibles).
 class ActionDie extends StatelessWidget {
   final ActionDieKind kind;
   final DieMark top;
@@ -1031,7 +979,7 @@ class ActionDie extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
     final (yaw, pitch) = _view;
-    // La pastille du dessus est redressée : dessinée dans le losange que forme
+    // La marque du dessus est redressée : dessinée dans le losange que forme
     // la face vue de biais, elle serait penchée de l'angle du dé.
     final art = _ActionDieArt(top: top, left: left, right: right, ink: ink, topTurn: yaw);
     Widget die = SizedBox(
@@ -1107,7 +1055,7 @@ class _ActionDieArt {
   final DieMark right;
   final Color ink;
 
-  /// De combien la pastille du dessus est tournée sur sa face pour se lire
+  /// De combien la marque du dessus est tournée sur sa face pour se lire
   /// droite à l'écran : l'angle du dé autour de la verticale.
   final double topTurn;
 
@@ -1121,7 +1069,7 @@ class _ActionDieArt {
       _FaceRole.left => left,
       _FaceRole.right => right,
     };
-    if (role == _FaceRole.top && mark is _AvatarMark) {
+    if (role == _FaceRole.top) {
       canvas.save();
       canvas.translate(unit / 2, unit / 2);
       canvas.rotate(topTurn);

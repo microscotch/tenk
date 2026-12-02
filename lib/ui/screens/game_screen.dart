@@ -32,8 +32,6 @@ import '../widgets/app_top_bar.dart';
 import '../widgets/bordered_section.dart';
 import '../widgets/dice3d/dice_face_texture.dart' show kExtensionLabelColor, pipColorFor;
 import '../widgets/menu_die.dart' show ActionDie, ActionDieKind, DieMark;
-import '../../game/avatar_catalog.dart' show avatarAnimalById;
-import '../../game/avatar_initials.dart' show avatarLetterFor;
 import '../widgets/dice_classification.dart';
 import '../widgets/die_widget.dart';
 import '../widgets/player_avatar.dart';
@@ -3158,7 +3156,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
   /// lancers et ses gardes arrivent du serveur et se voient dans les zones du
   /// dessus, comme ceux d'un bot.
   ///
-  /// Le dé gris porte la pastille du joueur et, sur ses flancs, ce qu'il fait :
+  /// Le dé gris porte sur ses faces ce que fait le joueur :
   /// ▶ il joue ; ⏭ il vient de reprendre la main héritée, ⏮ il l'a refusée
   /// (tant qu'il n'a pas encore lancé).
   Widget _buildRemoteTurnView(GameEngine engine) {
@@ -3181,12 +3179,12 @@ class _GameScreenState extends ConsumerState<GameScreen>
     );
   }
 
-  /// Le dé gris, inerte, du tour d'un autre joueur (bot, joueur en ligne) : sa
-  /// pastille sur le dessus, [sides] sur les deux flancs, et dessous le libellé
+  /// Le dé gris, inerte, du tour d'un autre joueur (bot, joueur en ligne) :
+  /// [mark] sur ses trois faces visibles, et dessous le libellé
   /// que [captionFor] écrit pour un nom de joueur. Le nom y est affiché sous la
   /// forme de sa pastille, plus étroite qu'un pseudo ; le lecteur d'écran, lui,
   /// lit le pseudo du joueur, ou son nom s'il n'en a pas.
-  Widget _observedDie(GameEngine engine, DieMark sides, String Function(String playerName) captionFor) {
+  Widget _observedDie(GameEngine engine, DieMark mark, String Function(String playerName) captionFor) {
     final name = engine.currentPlayer.name;
     final avatars = AvatarSet.resolve(engine.players.map((p) => p.name), ref.watch(avatarLooksProvider));
     final look = avatars.looks[name];
@@ -3217,13 +3215,9 @@ class _GameScreenState extends ConsumerState<GameScreen>
           ]);
     return ActionDie(
       kind: ActionDieKind.observed,
-      top: DieMark.avatar(
-        color: avatars.color(name) ?? avatarColorFor(name),
-        letter: avatarLetterFor(look?.name ?? name),
-        emoji: avatarAnimalById(look?.animal)?.emoji,
-      ),
-      left: sides,
-      right: sides,
+      top: mark,
+      left: mark,
+      right: mark,
       color: _observedDieColor,
       ink: Colors.white,
       size: _actionDieSize,
