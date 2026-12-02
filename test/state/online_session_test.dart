@@ -994,9 +994,9 @@ void main() {
   });
 
   group('spectateur', () {
-    /// Un `join` refusé sur une partie commencée qui se regarde, puis `watch`.
     const spectatorToken = 'f00dfeedf00dfeedf00dfeedf00dfeed';
 
+    /// Un `join` refusé sur une partie commencée qui se regarde, puis `watch`.
     Future<void> watching(List<GameAction> journal, {List<SpectatorInfo> spectators = const [SpectatorInfo(name: 'Zoé')]}) async {
       await session().join('abcde', 'Zoé');
       transport.current.serverSends(ServerMessage.error(ErrorCode.gameStarted, '', true));

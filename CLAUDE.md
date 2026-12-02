@@ -597,7 +597,7 @@ which advances the test clock), never a bare `Timer`.
   whether it can be watched (`watchable`: playing or suspended, fewer than `maxSpectators`, and only to a client that
   announced the feature). `OnlineEntryScreen` turns it into a popup (title: the original message; Cancel / Validate);
   against an older server it stays the plain snackbar. Validate sends `watch` (`OnlineSession.watch`): the room answers
-  `watching` (no seat, no token), the journal, the pending 5s selection, then everything the players get (actions,
+  `watching` (no seat, no seat token, a spectator token), the journal, the pending 5s selection, then everything the players get (actions,
   `room`, emotes, a rematch's snapshot) except the rematch vote. `Room._spectators` is apart from the seats: a spectator
   never keeps a room alive (`isAbandoned`), never plays nor sends emotes (the server refuses; `sendEmote` and the
   hidden `EmoteBar` too), and leaves the list on `leave` or disconnection — the app comes back by re-sending `watch`

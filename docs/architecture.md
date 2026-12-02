@@ -424,7 +424,7 @@ elle-même démarré), pas à l'état du `GameNotifier` : le joueur a pu y ouvri
 - **Les spectateurs** (`spectateFeature`) : un `join` sur une partie commencée reste refusé (`gameStarted`),
   mais l'erreur dit si elle se regarde (`ServerMessage.watchable` : en cours, pas finie, moins de `maxSpectators`
   spectateurs, client qui a annoncé la fonction). L'écran d'entrée en fait une popup (titre : le message d'origine ;
-  Annuler / Valider), et Valider envoie `watch` : le salon répond `watching` (ni siège ni jeton), le journal, la
+  Annuler / Valider), et Valider envoie `watch` : le salon répond `watching` (ni siège ni jeton de place, un jeton de spectateur), le journal, la
   sélection de 5 en cours, puis tout ce que reçoivent les joueurs — coups, `room`, émotions, journal d'une revanche —
   sauf le vote de revanche. `Room._spectators` est à part des sièges : un spectateur ne retient pas le salon
   (`isAbandoned`), ne joue pas, n'envoie pas d'émotion, et disparaît de la liste à son départ ou à sa déconnexion ;

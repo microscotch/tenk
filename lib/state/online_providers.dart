@@ -93,7 +93,8 @@ class OnlineState {
   final RematchView? rematch;
 
   /// Vrai quand je regarde la partie sans y jouer (voir `spectateFeature`) : pas
-  /// de siège ([mySeat] reste nul), pas de jeton.
+  /// de siège ([mySeat] reste nul), pas de jeton de place (le jeton de spectateur
+  /// reste en mémoire, jamais rangé).
   final bool spectating;
 
   /// Qui regarde la partie (moi compris quand je la regarde).
@@ -485,7 +486,7 @@ class OnlineSession extends Notifier<OnlineState> {
   /// salon (revanche refusée ou abandonnée).
   Future<void> leave({bool tellServer = true}) async {
     if (tellServer) _send(ClientMessage.leave());
-    // Un spectateur n'a pas de jeton : celui qui reste rangé est celui d'une autre
+    // Un spectateur n'a pas de jeton rangé : celui qui reste rangé est celui d'une autre
     // partie, mise en pause, qu'il ne faut pas perdre en partant d'ici.
     final spectator = state.spectating || _watching != null;
     _credentials = null;
@@ -625,7 +626,7 @@ class OnlineSession extends Notifier<OnlineState> {
         case ServerMessageType.room:
           // Partie finie : rien à retrouver, le jeton ne sert plus — sauf quand
           // une revanche peut encore s'y jouer : il faut alors pouvoir revenir
-          // dans le salon après une coupure. Un spectateur n'a pas de jeton : celui
+          // dans le salon après une coupure. Un spectateur n'a pas de jeton rangé : celui
           // qui est rangé est celui d'une autre partie, mise en pause.
           if (message.phase == RoomPhase.over && !state.rematchEnabled && !state.spectating) {
             _credentials = null;

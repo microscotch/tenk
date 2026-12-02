@@ -49,7 +49,7 @@ const String rematchFeature = 'rematch';
 /// `join` refusé parce que la partie a commencé dit alors si elle se regarde
 /// ([ServerMessage.watchable]) ; le client peut y entrer en spectateur
 /// (`watch` → `watching`), suivre chaque coup et voir les émotions, sans siège ni
-/// jeton. Les joueurs voient la liste des spectateurs ([ServerMessage.spectators]).
+/// jeton de place (seulement un jeton de spectateur, en mémoire). Les joueurs voient la liste des spectateurs ([ServerMessage.spectators]).
 const String spectateFeature = 'spectate';
 
 /// Au plus autant de spectateurs par salon.

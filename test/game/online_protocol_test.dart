@@ -297,6 +297,25 @@ void main() {
           reason: 'un serveur plus récent peut en accepter davantage');
     });
 
+    test('le jeton de spectateur : facultatif dans watch, borné, et lu avec indulgence dans watching', () {
+      final token = 'f' * 32;
+      expect(roundTrip(ClientMessage.watch(code: 'ab3cd', name: 'Zoé')).params.containsKey('token'), isFalse);
+      expect(roundTrip(ClientMessage.watch(code: 'ab3cd', name: 'Zoé', token: token)).params['token'], token);
+      expect(() => roundTrip(ClientMessage.watch(code: 'ab3cd', name: 'Zoé', token: 'court')), throwsFormatException);
+      expect(() => roundTrip(ClientMessage.watch(code: 'ab3cd', name: 'Zoé', token: 'x' * 129)), throwsFormatException);
+
+      expect(serverRoundTrip(ServerMessage.watching(code: 'AB3CD', token: token)).spectatorToken, token);
+      expect(serverRoundTrip(ServerMessage.watching(code: 'AB3CD')).spectatorToken, isNull,
+          reason: 'un serveur d\'avant n\'en donne pas');
+      ServerMessage watching(Object? token) => ServerMessage.fromJson({
+            'v': onlineProtocolVersion,
+            'type': 'watching',
+            'params': {'code': 'AB3CD', 'token': token, 'features': <String>[]},
+          });
+      expect(watching(42).spectatorToken, isNull);
+      expect(watching('court').spectatorToken, isNull);
+    });
+
     test('`begin` et `rematch` côté client', () {
       expect(roundTrip(ClientMessage.begin()).type, ClientMessageType.begin);
       expect(roundTrip(ClientMessage.rematch(RematchAnswer.refuse)).rematchAnswer, RematchAnswer.refuse);

@@ -39,8 +39,8 @@ class Session {
 }
 
 /// Quelqu'un qui regarde la partie sans y jouer (voir [spectateFeature]) : ni
-/// siège ni jeton. Sa connexion perdue, il disparaît de la liste ; son app revient
-/// en renvoyant `watch`.
+/// siège ni jeton de place, seulement un jeton de spectateur. Sa connexion perdue,
+/// il disparaît de la liste ; son app revient en renvoyant `watch` avec ce jeton.
 class _Spectator {
   final String name;
 
