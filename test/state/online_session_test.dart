@@ -1124,7 +1124,7 @@ void main() {
       expect(transport.channels, hasLength(2), reason: 'rien à retrouver : le watch a été refusé');
     });
 
-    test('un salon fermé pendant que je regardais : plus de tentative', () async {
+    test('un salon fermé pendant que je regardais : plus de tentative, et je rentre', () async {
       await watching(serverJournal());
       await transport.current.serverDrops();
       await settle();
@@ -1133,6 +1133,48 @@ void main() {
       await transport.current.serverDrops();
       await settle();
       expect(transport.channels, hasLength(3));
+      expect(container.read(onlineNoticeProvider)?.notice, OnlineNotice.spectatedGameClosed);
+      expect(online().spectating, isFalse);
+      expect(online().error, isNull, reason: 'pas de « salon introuvable » affiché : il s\'est fermé');
+      expect(game().isOnline, isFalse);
+    });
+
+    test('tous les joueurs partis, le serveur le dit (closed) : je rentre, sans chercher à revenir', () async {
+      await watching(serverJournal());
+      final channel = transport.current;
+      channel.serverSends(ServerMessage.closed());
+      await settle();
+      expect(container.read(onlineNoticeProvider)?.notice, OnlineNotice.spectatedGameClosed);
+      expect(online().spectating, isFalse);
+      expect(game().isOnline, isFalse);
+      expect(channel.sent.map((m) => m.type), isNot(contains(ClientMessageType.leave)), reason: 'le serveur m\'a déjà retiré');
+      await settle();
+      expect(transport.channels, hasLength(2), reason: 'aucune reconnexion');
+    });
+
+    test('une partie déjà finie reste à l\'écran quand le salon se ferme', () async {
+      final full = fullJournal();
+      await watching(full);
+      transport.current.serverSends(ServerMessage.room(
+        code: 'ABCDE',
+        phase: RoomPhase.over,
+        seats: const [SeatInfo(name: 'Anna', connected: true), SeatInfo(name: 'Bob', connected: true)],
+        hostSeat: 0,
+      ));
+      transport.current.serverSends(ServerMessage.closed());
+      await transport.current.serverDrops();
+      await settle();
+      expect(container.read(onlineNoticeProvider), isNull);
+      expect(container.read(gameProvider)!.gameOver, isTrue, reason: 'le résultat se lit encore');
+      expect(transport.channels, hasLength(2), reason: 'aucune reconnexion');
+    });
+
+    test('un closed hors spectateur est ignoré', () async {
+      await joinedAndStarted(0, serverJournal());
+      transport.current.serverSends(ServerMessage.closed());
+      await settle();
+      expect(container.read(onlineNoticeProvider), isNull);
+      expect(game().isOnline, isTrue);
     });
   });
 }

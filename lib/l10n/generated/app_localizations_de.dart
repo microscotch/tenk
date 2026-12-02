@@ -1504,4 +1504,8 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get onlineSpectatingBanner => 'Du schaust diesem Spiel zu.';
+
+  @override
+  String get onlineSpectatedGameClosedNotice =>
+      'Alle Spieler haben das Spiel verlassen.';
 }

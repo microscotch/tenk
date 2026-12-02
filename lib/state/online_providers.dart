@@ -189,10 +189,11 @@ class OnlineState {
 
 final onlineSessionProvider = NotifierProvider<OnlineSession, OnlineState>(OnlineSession.new);
 
-/// Ce qui renvoie un joueur à l'accueil depuis l'écran de fin d'une partie en
-/// ligne : il a refusé la revanche (ou n'a pas répondu à temps), ou elle n'a
-/// pas eu lieu, faute de joueurs.
-enum OnlineNotice { rematchExcluded, rematchCancelled }
+/// Ce qui renvoie un joueur à l'accueil : depuis l'écran de fin d'une partie en
+/// ligne, il a refusé la revanche (ou n'a pas répondu à temps), ou elle n'a pas
+/// eu lieu, faute de joueurs ; depuis une partie qu'il regardait, tous ses
+/// joueurs l'ont quittée ([spectatedGameClosed]).
+enum OnlineNotice { rematchExcluded, rematchCancelled, spectatedGameClosed }
 
 /// La dernière [OnlineNotice], avec un numéro qui change à chacune : la
 /// session, elle, est déjà remise à zéro quand l'écran la lit.
@@ -618,6 +619,8 @@ class OnlineSession extends Notifier<OnlineState> {
           _onJoined(message);
         case ServerMessageType.watching:
           _onWatching(message);
+        case ServerMessageType.closed:
+          _onSpectatedGameClosed();
         case ServerMessageType.room:
           // Partie finie : rien à retrouver, le jeton ne sert plus — sauf quand
           // une revanche peut encore s'y jouer : il faut alors pouvoir revenir
@@ -805,7 +808,24 @@ class OnlineSession extends Notifier<OnlineState> {
   /// court (le salon se ferme sans lui quand personne ne rejoue).
   bool get _finishedForGood => state.phase == RoomPhase.over && (!state.rematchEnabled || state.spectating);
 
+  /// Le salon que je regardais s'est fermé (tous ses joueurs sont partis) : je
+  /// rentre, avec un mot pour dire pourquoi. Une partie déjà finie, elle, reste à
+  /// l'écran : son résultat s'y lit encore, et rien ne cherche à se reconnecter.
+  void _onSpectatedGameClosed() {
+    if (!state.spectating) return;
+    _watching = null;
+    _takeover = false;
+    if (state.phase == RoomPhase.over) return;
+    ref.read(onlineNoticeProvider.notifier).raise(OnlineNotice.spectatedGameClosed);
+    unawaited(leave(tellServer: false));
+  }
+
   void _onError(ErrorCode code, {bool watchable = false}) {
+    // Je regardais une partie, et en y revenant après une coupure le salon n'existe
+    // plus : il s'est fermé pendant mon absence, sans que `closed` me parvienne.
+    if (state.spectating && state.gameStarted && code == ErrorCode.roomNotFound) {
+      return _onSpectatedGameClosed();
+    }
     // Le salon que je regardais (ou demandais à regarder : un premier `watch`
     // refusé) ne se regarde plus (fini, fermé, complet) : plus rien à retrouver.
     if (_watching != null && code != ErrorCode.rateLimited) {

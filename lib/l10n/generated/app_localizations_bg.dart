@@ -1493,4 +1493,8 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get onlineSpectatingBanner => 'Гледаш тази игра.';
+
+  @override
+  String get onlineSpectatedGameClosedNotice =>
+      'Всички играчи напуснаха играта.';
 }

@@ -473,5 +473,6 @@
   "onlineWatchPrompt": "Haluatko katsoa käynnissä olevaa peliä?",
   "onlineSpectatorsTitle": "Katsojat",
   "onlineSpectatorsCount": "{count, plural, one{{count} katsoja} other{{count} katsojaa}}",
-  "onlineSpectatingBanner": "Katsot tätä peliä."
+  "onlineSpectatingBanner": "Katsot tätä peliä.",
+  "onlineSpectatedGameClosedNotice": "Kaikki pelaajat ovat poistuneet pelistä."
 }

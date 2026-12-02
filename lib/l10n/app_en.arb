@@ -473,5 +473,6 @@
   "onlineWatchPrompt": "Would you like to watch the game in progress?",
   "onlineSpectatorsTitle": "Spectators",
   "onlineSpectatorsCount": "{count, plural, one{{count} spectator} other{{count} spectators}}",
-  "onlineSpectatingBanner": "You are watching this game."
+  "onlineSpectatingBanner": "You are watching this game.",
+  "onlineSpectatedGameClosedNotice": "All the players have left the game."
 }

@@ -1506,4 +1506,8 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get onlineSpectatingBanner => 'Urmărești acest joc.';
+
+  @override
+  String get onlineSpectatedGameClosedNotice =>
+      'Toți jucătorii au părăsit jocul.';
 }

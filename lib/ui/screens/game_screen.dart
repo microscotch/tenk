@@ -1543,6 +1543,16 @@ class _GameScreenState extends ConsumerState<GameScreen>
     });
     // Une émotion d'un joueur en ligne (moi compris, une fois relayée) : sa
     // bulle, et sa ligne d'Historique.
+    // La partie que je regardais s'est arrêtée, tous ses joueurs partis : retour à
+    // l'accueil, avec un mot pour le dire (la session, elle, est déjà fermée).
+    ref.listen(onlineNoticeProvider, (previous, next) {
+      if (widget.replayMode || next == null || next.serial == previous?.serial) return;
+      if (next.notice != OnlineNotice.spectatedGameClosed) return;
+      final messenger = ScaffoldMessenger.of(context);
+      final text = AppLocalizations.of(context).onlineSpectatedGameClosedNotice;
+      popToHome(context);
+      messenger.showSnackBar(SnackBar(content: Text(text)));
+    });
     ref.listen<List<EmoteEvent>>(onlineEmotesProvider, (previous, next) {
       for (final event in next) {
         if (event.id <= _lastEmoteId) continue;

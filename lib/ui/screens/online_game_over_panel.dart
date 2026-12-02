@@ -80,6 +80,7 @@ class _OnlineGameOverPanelState extends ConsumerState<OnlineGameOverPanel> {
       _goHome(switch (next.notice) {
         OnlineNotice.rematchExcluded => l10n.rematchExcludedNotice,
         OnlineNotice.rematchCancelled => l10n.rematchCancelledNotice,
+        OnlineNotice.spectatedGameClosed => l10n.onlineSpectatedGameClosedNotice,
       });
     });
 

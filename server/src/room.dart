@@ -719,9 +719,14 @@ class Room {
     _phase = someoneGone ? RoomPhase.suspended : RoomPhase.playing;
   }
 
-  /// Le salon se ferme de lui-même : plus d'humain, ou revanche abandonnée.
+  /// Le salon se ferme de lui-même : plus d'humain, ou revanche abandonnée. Les
+  /// spectateurs l'apprennent (`closed`) avant que leur connexion ne tombe : leur
+  /// app rentre à l'accueil au lieu de chercher le salon disparu.
   void _close() {
     if (_closed) return;
+    for (final s in _spectators) {
+      _send(s.session, ServerMessage.closed());
+    }
     closeAll();
     onClose?.call(this);
   }

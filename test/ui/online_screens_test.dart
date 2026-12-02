@@ -259,6 +259,36 @@ void main() {
       expect(find.byType(GameScreen), findsNothing);
     });
 
+    testWidgets('la partie regardée s\'arrête, tous ses joueurs partis : retour à l\'accueil, avec un mot', (tester) async {
+      await pump(tester, const OnlineEntryScreen());
+      await joinStartedGame(tester, watchable: true);
+      await tester.tap(find.text('Valider'));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pumpAndSettle();
+      transport.current.serverSends(ServerMessage.watching(code: 'ABCDE'));
+      transport.current.serverSends(ServerMessage.snapshot(names: const ['Bob', 'Carl'], actions: _startedJournal()));
+      transport.current.serverSends(ServerMessage.room(
+        code: 'ABCDE',
+        phase: RoomPhase.playing,
+        seats: const [SeatInfo(name: 'Bob', connected: true), SeatInfo(name: 'Carl', connected: true)],
+        hostSeat: 0,
+        begun: true,
+      ));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(find.byType(GameScreen), findsOneWidget);
+
+      transport.current.serverSends(ServerMessage.closed());
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pumpAndSettle();
+      expect(find.byType(GameScreen), findsNothing);
+      expect(find.byType(OnlineEntryScreen), findsOneWidget);
+      expect(find.text('Tous les joueurs ont quitté la partie.'), findsOneWidget);
+      expect(find.text('Créer un salon'), findsOneWidget, reason: 'plus dans aucun salon');
+    });
+
     testWidgets('un serveur injoignable le dit', (tester) async {
       transport.unreachable = true;
       await pump(tester, const OnlineEntryScreen());

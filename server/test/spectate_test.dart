@@ -209,7 +209,11 @@ void main() {
       send(players[0].$2, ClientMessage.leave());
       send(players[1].$2, ClientMessage.leave());
       expect(manager.room(code), isNull);
+      expect(conn.received.last.type, ServerMessageType.closed, reason: 'prévenu avant la coupure');
       expect(conn.closed, isTrue);
+      for (final (playerConn, _) in players) {
+        expect(playerConn.of(ServerMessageType.closed), isEmpty, reason: 'réservé aux spectateurs');
+      }
     });
 
     test('un pseudo déjà pris (joueur ou spectateur) est suffixé', () {

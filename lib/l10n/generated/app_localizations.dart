@@ -2629,6 +2629,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Vous regardez cette partie.'**
   String get onlineSpectatingBanner;
+
+  /// Message à l'accueil quand la partie qu'on regardait en spectateur s'arrête : tous ses joueurs l'ont quittée.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tous les joueurs ont quitté la partie.'**
+  String get onlineSpectatedGameClosedNotice;
 }
 
 class _AppLocalizationsDelegate

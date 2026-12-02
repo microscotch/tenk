@@ -473,5 +473,6 @@
   "onlineWatchPrompt": "Vrei să urmărești jocul în desfășurare?",
   "onlineSpectatorsTitle": "Spectatori",
   "onlineSpectatorsCount": "{count, plural, one{{count} spectator} few{{count} spectatori} other{{count} de spectatori}}",
-  "onlineSpectatingBanner": "Urmărești acest joc."
+  "onlineSpectatingBanner": "Urmărești acest joc.",
+  "onlineSpectatedGameClosedNotice": "Toți jucătorii au părăsit jocul."
 }

@@ -473,5 +473,6 @@
   "onlineWatchPrompt": "Искаш ли да гледаш текущата игра?",
   "onlineSpectatorsTitle": "Зрители",
   "onlineSpectatorsCount": "{count, plural, one{{count} зрител} other{{count} зрители}}",
-  "onlineSpectatingBanner": "Гледаш тази игра."
+  "onlineSpectatingBanner": "Гледаш тази игра.",
+  "onlineSpectatedGameClosedNotice": "Всички играчи напуснаха играта."
 }

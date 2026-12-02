@@ -1234,5 +1234,7 @@
   "onlineSpectatorsCount": "{count, plural, one{{count} spectateur} other{{count} spectateurs}}",
   "@onlineSpectatorsCount": {"description": "Nom accessible (et info-bulle) du compteur « 👁 N » des spectateurs d'une partie en ligne.", "placeholders": {"count": {"type": "int"}}},
   "onlineSpectatingBanner": "Vous regardez cette partie.",
-  "@onlineSpectatingBanner": {"description": "Bandeau de l'écran de jeu quand on regarde une partie en ligne sans y jouer."}
+  "@onlineSpectatingBanner": {"description": "Bandeau de l'écran de jeu quand on regarde une partie en ligne sans y jouer."},
+  "onlineSpectatedGameClosedNotice": "Tous les joueurs ont quitté la partie.",
+  "@onlineSpectatedGameClosedNotice": {"description": "Message à l'accueil quand la partie qu'on regardait en spectateur s'arrête : tous ses joueurs l'ont quittée."}
 }

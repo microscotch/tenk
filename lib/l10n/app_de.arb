@@ -473,5 +473,6 @@
   "onlineWatchPrompt": "Möchtest du das laufende Spiel ansehen?",
   "onlineSpectatorsTitle": "Zuschauer",
   "onlineSpectatorsCount": "{count, plural, one{{count} Zuschauer} other{{count} Zuschauer}}",
-  "onlineSpectatingBanner": "Du schaust diesem Spiel zu."
+  "onlineSpectatingBanner": "Du schaust diesem Spiel zu.",
+  "onlineSpectatedGameClosedNotice": "Alle Spieler haben das Spiel verlassen."
 }

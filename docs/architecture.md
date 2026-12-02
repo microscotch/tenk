@@ -428,7 +428,11 @@ elle-même démarré), pas à l'état du `GameNotifier` : le joueur a pu y ouvri
   sélection de 5 en cours, puis tout ce que reçoivent les joueurs — coups, `room`, émotions, journal d'une revanche —
   sauf le vote de revanche. `Room._spectators` est à part des sièges : un spectateur ne retient pas le salon
   (`isAbandoned`), ne joue pas, n'envoie pas d'émotion, et disparaît de la liste à son départ ou à sa déconnexion ;
-  son app revient en renvoyant `watch` (`OnlineSession._watching`, `_reconnection`), sauf après un refus. N'ayant pas de jeton, un spectateur ne touche jamais au jeton rangé (`leave`, fin de partie) : c'est celui d'une autre partie, mise en pause. La liste voyage dans `room`
+  son app revient en renvoyant `watch` (`OnlineSession._watching`, `_reconnection`), sauf après un refus. N'ayant pas de jeton, un spectateur ne touche jamais au jeton rangé (`leave`, fin de partie) : c'est celui d'une autre partie, mise en pause. Quand le salon se ferme de lui-même
+  (plus aucun humain), les spectateurs reçoivent d'abord `closed` (un type de message qui ne va qu'à eux) :
+  `OnlineNotice.spectatedGameClosed` les ramène à l'accueil avec un mot, au lieu d'une partie figée qui chercherait
+  le salon disparu ; un `roomNotFound` à la reconnexion d'un spectateur vaut la même chose (il a manqué `closed`).
+  Une partie déjà finie reste à l'écran, son résultat s'y lit encore. La liste voyage dans `room`
   (`spectators`, `SpectatorInfo` : pseudo et pastille), un champ de plus qu'une app d'avant ignore. Côté app,
   `OnlineState.spectating`, `OnlineGameLink.mySeat` nul (`isSpectating`, `myEngineIndex` -1) : tous les tours sont
   observés, l'écran se lit depuis le joueur courant, pas de barre d'émotions, la partie n'est pas archivée, et la

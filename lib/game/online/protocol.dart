@@ -93,7 +93,7 @@ const int _maxFeatureLength = 32;
 
 enum ClientMessageType { create, join, rejoin, reorder, start, leave, play, select, emote, begin, rematch, watch }
 
-enum ServerMessageType { joined, room, action, snapshot, error, selection, emote, rematch, watching }
+enum ServerMessageType { joined, room, action, snapshot, error, selection, emote, rematch, watching, closed }
 
 /// Étape d'un salon. Pas de nouvelle valeur ici : un client d'avant ne saurait
 /// pas la lire, et redemanderait tout en boucle (la revanche se joue donc dans
@@ -411,6 +411,12 @@ class ServerMessage {
   /// jeton : une connexion perdue se retrouve en renvoyant `watch`.
   factory ServerMessage.watching({required String code, List<String> features = serverFeatures}) =>
       ServerMessage._(ServerMessageType.watching, {'code': code, 'features': features});
+
+  /// Le salon se ferme pendant que je le regarde : plus aucun joueur humain n'y
+  /// tient de siège (voir [spectateFeature]). Envoyé aux seuls spectateurs, juste
+  /// avant que le serveur ne coupe leur connexion — sans lui, ils resteraient sur
+  /// une partie figée, à tenter de se reconnecter à un salon qui n'existe plus.
+  factory ServerMessage.closed() => const ServerMessage._(ServerMessageType.closed, {});
 
   /// Une action de plus au journal : [seq] est son rang, pour repérer un trou.
   factory ServerMessage.action({required int seq, required GameAction action}) =>

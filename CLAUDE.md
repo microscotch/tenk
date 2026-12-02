@@ -601,7 +601,10 @@ which advances the test clock), never a bare `Timer`.
   `room`, emotes, a rematch's snapshot) except the rematch vote. `Room._spectators` is apart from the seats: a spectator
   never keeps a room alive (`isAbandoned`), never plays nor sends emotes (the server refuses; `sendEmote` and the
   hidden `EmoteBar` too), and leaves the list on `leave` or disconnection — the app comes back by re-sending `watch`
-  (`_watching`, `_reconnection`; no reconnection once the game is `over`). `room` carries the optional `spectators`
+  (`_watching`, `_reconnection`; no reconnection once the game is `over`). When the room closes itself (no human left),
+  the spectators get `closed` (a message type sent only to them) before their connection drops: `OnlineNotice.spectatedGameClosed`
+  sends them home with "All the players have left the game" (from `GameScreen` or `OnlineDiceOffScreen`); a `roomNotFound` on a
+  spectator's reconnection means the same (they missed `closed`). A finished game stays on screen instead. `room` carries the optional `spectators`
   list (`SpectatorInfo`: pseudo + pastille, a new field in an existing message); the game screen's online banner shows
   "👁 N", which opens it. App side, `OnlineState.spectating` and a null `OnlineGameLink.mySeat` (`isSpectating`,
   `myEngineIndex` -1): every turn is observed, the radar reads from the current player, the game is never archived,

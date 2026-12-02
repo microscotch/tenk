@@ -473,5 +473,6 @@
   "onlineWatchPrompt": "Vil du se på spillet som pågår?",
   "onlineSpectatorsTitle": "Tilskuere",
   "onlineSpectatorsCount": "{count, plural, one{{count} tilskuer} other{{count} tilskuere}}",
-  "onlineSpectatingBanner": "Du ser på dette spillet."
+  "onlineSpectatingBanner": "Du ser på dette spillet.",
+  "onlineSpectatedGameClosedNotice": "Alle spillerne har forlatt spillet."
 }
