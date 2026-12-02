@@ -995,12 +995,14 @@ void main() {
 
   group('spectateur', () {
     /// Un `join` refusé sur une partie commencée qui se regarde, puis `watch`.
+    const spectatorToken = 'f00dfeedf00dfeedf00dfeedf00dfeed';
+
     Future<void> watching(List<GameAction> journal, {List<SpectatorInfo> spectators = const [SpectatorInfo(name: 'Zoé')]}) async {
       await session().join('abcde', 'Zoé');
       transport.current.serverSends(ServerMessage.error(ErrorCode.gameStarted, '', true));
       await settle();
       await session().watch('abcde', 'Zoé');
-      transport.current.serverSends(ServerMessage.watching(code: 'ABCDE'));
+      transport.current.serverSends(ServerMessage.watching(code: 'ABCDE', token: spectatorToken));
       transport.current.serverSends(ServerMessage.snapshot(names: names, actions: journal));
       transport.current.serverSends(ServerMessage.room(
         code: 'ABCDE',
@@ -1068,13 +1070,23 @@ void main() {
       expect(game().gameRecord, isNotNull, reason: 'l\'écran de fin en lit le bilan');
     });
 
-    test('une coupure renvoie watch (pas de jeton à présenter)', () async {
+    test('le premier watch n\'a pas de jeton ; une coupure renvoie watch avec celui de watching', () async {
       await watching(serverJournal());
+      expect(transport.current.sent.single.params.containsKey('token'), isFalse);
+      expect(credentials.saved, isNull, reason: 'le jeton de spectateur reste en mémoire');
       await transport.current.serverDrops();
       await settle();
       expect(transport.channels, hasLength(3));
       expect(transport.current.lastSent!.type, ClientMessageType.watch);
       expect(transport.current.lastSent!.params['code'], 'ABCDE');
+      expect(transport.current.lastSent!.params['token'], spectatorToken, reason: 'pour ne pas être compté deux fois');
+    });
+
+    test('regarder un autre salon repart sans jeton', () async {
+      await watching(serverJournal());
+      await session().leave();
+      await session().watch('fghjk', 'Zoé');
+      expect(transport.current.lastSent!.params.containsKey('token'), isFalse);
     });
 
     test('partir prévient le serveur, sans confirmation à garder, et ne se reconnecte plus', () async {

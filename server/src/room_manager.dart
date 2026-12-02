@@ -119,7 +119,13 @@ class RoomManager {
       case ClientMessageType.rejoin:
         _rejoin(session, message.params['token'] as String);
       case ClientMessageType.watch:
-        _watch(session, message.params['code'] as String, message.params['name'] as String, message.avatar);
+        _watch(
+          session,
+          message.params['code'] as String,
+          message.params['name'] as String,
+          message.avatar,
+          message.params['token'] as String?,
+        );
       case ClientMessageType.reorder:
       case ClientMessageType.start:
       case ClientMessageType.leave:
@@ -167,11 +173,11 @@ class RoomManager {
     }
   }
 
-  void _watch(Session session, String code, String name, AvatarLook? avatar) {
+  void _watch(Session session, String code, String name, AvatarLook? avatar, String? token) {
     final room = _rooms[code];
     if (room == null) return _failed(session, ErrorCode.roomNotFound);
     try {
-      room.watch(name, session, avatar: avatar);
+      room.watch(name, session, avatar: avatar, token: token);
     } on RoomRejected catch (e) {
       session.connection.send(ServerMessage.error(e.code));
     }

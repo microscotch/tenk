@@ -189,14 +189,19 @@ class ClientMessage {
   /// [spectateFeature]) : [name] et [avatar] s'affichent dans la liste des
   /// spectateurs des joueurs. Envoyé seulement après un `join` refusé qui disait la
   /// partie regardable : un serveur d'avant ne le connaît pas.
+  ///
+  /// [token] : le jeton de spectateur reçu par `watching`, renvoyé quand on revient
+  /// après une coupure — le serveur rend alors sa place au spectateur au lieu d'en
+  /// ajouter un second, s'il n'a pas encore vu tomber l'ancienne connexion.
   factory ClientMessage.watch({
     required String code,
     required String name,
     List<String> features = clientFeatures,
     AvatarLook? avatar,
+    String? token,
   }) => ClientMessage._(
     ClientMessageType.watch,
-    {'code': code, 'name': name, 'features': features, ..._avatarEntry(avatar)},
+    {'code': code, 'name': name, 'features': features, ..._avatarEntry(avatar), 'token': ?token},
   );
 
   /// Ma réponse à une revanche (voir [rematchFeature]).
@@ -272,6 +277,7 @@ class ClientMessage {
           name: _name(raw),
           features: _features(raw),
           avatar: _avatar(raw['avatar']),
+          token: raw['token'] == null ? null : _string(raw, 'token', min: 16, max: 128),
         );
     }
   }
@@ -407,10 +413,11 @@ class ServerMessage {
       });
 
   /// Réponse à `watch` : me voilà spectateur du salon [code] (voir
-  /// [spectateFeature]), avec les fonctions de ce serveur. Pas de siège ni de
-  /// jeton : une connexion perdue se retrouve en renvoyant `watch`.
-  factory ServerMessage.watching({required String code, List<String> features = serverFeatures}) =>
-      ServerMessage._(ServerMessageType.watching, {'code': code, 'features': features});
+  /// [spectateFeature]), avec les fonctions de ce serveur. Pas de siège : une
+  /// connexion perdue se retrouve en renvoyant `watch`, avec [token], le jeton de
+  /// spectateur (gardé en mémoire seulement), pour ne pas compter deux fois.
+  factory ServerMessage.watching({required String code, String? token, List<String> features = serverFeatures}) =>
+      ServerMessage._(ServerMessageType.watching, {'code': code, 'token': ?token, 'features': features});
 
   /// Le salon se ferme pendant que je le regarde : plus aucun joueur humain n'y
   /// tient de siège (voir [spectateFeature]). Envoyé aux seuls spectateurs, juste
@@ -484,6 +491,13 @@ class ServerMessage {
 
   /// Le joueur qui commence a lancé la partie (`room`, voir [startSignalFeature]).
   bool get begun => params['begun'] == true;
+
+  /// Le jeton de spectateur de `watching`, s'il y en a un (lu sans erreur : un
+  /// jeton absent ou illisible ne fait que renoncer à reprendre sa place).
+  String? get spectatorToken {
+    final token = params['token'];
+    return token is String && token.length >= 16 && token.length <= 128 ? token : null;
+  }
 
   /// La partie refusée à un `join` peut se regarder (`error`, voir [spectateFeature]).
   bool get watchable => params['watchable'] == true;

@@ -93,9 +93,15 @@ void main() {
   }
 
   /// Un spectateur du salon [code] : sa connexion, sa session.
-  (FakeConnection, Session) watcher(String code, {String name = 'Zoé', List<String> features = clientFeatures, AvatarLook? avatar}) {
+  (FakeConnection, Session) watcher(
+    String code, {
+    String name = 'Zoé',
+    List<String> features = clientFeatures,
+    AvatarLook? avatar,
+    String? token,
+  }) {
     final w = open();
-    send(w.$2, ClientMessage.watch(code: code, name: name, features: features, avatar: avatar));
+    send(w.$2, ClientMessage.watch(code: code, name: name, features: features, avatar: avatar, token: token));
     return w;
   }
 
@@ -279,6 +285,63 @@ void main() {
       expect(conn.of(ServerMessageType.snapshot).last.actions.first.type, GameActionType.presetOrder);
       expect(conn.of(ServerMessageType.joined), isEmpty, reason: 'toujours ni siège ni jeton');
       expect(players[0].$1.lastRoom.spectators.single.name, 'Zoé');
+    });
+
+    group('reconnexion d\'un spectateur', () {
+      test('watching donne un jeton ; revenir avec lui avant que la coupure soit vue rend la même place', () {
+        final (code, players) = started(2);
+        final (first, _) = watcher(code);
+        final token = first.of(ServerMessageType.watching).single.spectatorToken;
+        expect(token, isNotNull);
+
+        // La nouvelle connexion arrive alors que le serveur croit l'ancienne encore là.
+        final (second, _) = watcher(code, token: token);
+        expect(first.closed, isTrue, reason: 'l\'ancienne connexion est fermée');
+        expect(second.of(ServerMessageType.watching).single.spectatorToken, token);
+        expect(second.of(ServerMessageType.snapshot), hasLength(1));
+        expect([for (final s in players[0].$1.lastRoom.spectators) s.name], ['Zoé'], reason: 'ni « Zoé 2 », ni deux places');
+      });
+
+      test('la vieille connexion qui tombe ensuite ne retire pas le spectateur revenu', () {
+        final (code, players) = started(2);
+        final (first, firstSession) = watcher(code);
+        final token = first.of(ServerMessageType.watching).single.spectatorToken;
+        final (second, _) = watcher(code, token: token);
+        manager.disconnect(firstSession);
+        expect(players[0].$1.lastRoom.spectators.single.name, 'Zoé');
+
+        // Et il reçoit toujours la suite.
+        final room = manager.room(code)!;
+        send(players[room.authority!.currentSeat!].$2, ClientMessage.begin());
+        send(players[room.authority!.currentSeat!].$2, ClientMessage.play(GameActionType.roll));
+        expect(second.of(ServerMessageType.action), hasLength(1));
+      });
+
+      test('un jeton inconnu (la coupure a déjà été vue) : il entre comme un nouveau spectateur, même pseudo', () {
+        final (code, players) = started(2);
+        final (first, firstSession) = watcher(code);
+        final token = first.of(ServerMessageType.watching).single.spectatorToken;
+        manager.disconnect(firstSession);
+        expect(players[0].$1.lastRoom.spectators, isEmpty);
+
+        final (second, _) = watcher(code, token: token);
+        expect(second.lastError, isNull);
+        expect(players[0].$1.lastRoom.spectators.single.name, 'Zoé');
+        final (stranger, _) = watcher(code, token: 'ffffffffffffffffffffffffffffffff');
+        expect(stranger.lastError, isNull);
+        expect(players[0].$1.lastRoom.spectators, hasLength(2), reason: 'un jeton inconnu ne prend la place de personne');
+      });
+
+      test('revenir avec son jeton passe même quand la liste est pleine entre-temps', () {
+        final (code, _) = started(2);
+        final (first, _) = watcher(code);
+        final token = first.of(ServerMessageType.watching).single.spectatorToken;
+        for (var i = 1; i < maxSpectators; i++) {
+          watcher(code, name: 'S$i');
+        }
+        expect(watcher(code, name: 'Trop').$1.lastError, ErrorCode.roomFull);
+        expect(watcher(code, token: token).$1.lastError, isNull);
+      });
     });
   });
 }

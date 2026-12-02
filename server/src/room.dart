@@ -43,11 +43,17 @@ class Session {
 /// en renvoyant `watch`.
 class _Spectator {
   final String name;
-  final Session session;
+
+  /// Sa connexion : remplacée quand il revient avec son [token] avant que le
+  /// serveur ait vu tomber l'ancienne.
+  Session session;
   final String? color;
   final String? animal;
 
-  _Spectator(this.name, this.session, {this.color, this.animal});
+  /// Le jeton qui lui rend sa place après une coupure (voir [Room.watch]).
+  final String token;
+
+  _Spectator(this.name, this.session, this.token, {this.color, this.animal});
 }
 
 class _Seat {
@@ -191,12 +197,30 @@ class Room {
   /// entier, la sélection de 5 en cours, puis tout ce que reçoivent les joueurs
   /// (sauf le vote d'une revanche, qui ne le regarde pas). Lève [RoomRejected] si
   /// la partie ne se regarde pas.
-  void watch(String name, Session session, {AvatarLook? avatar}) {
+  ///
+  /// Avec le [token] d'un spectateur encore dans la liste (sa reconnexion est
+  /// arrivée avant que le serveur ne voie tomber l'ancienne connexion), il reprend
+  /// sa place — même pseudo, aucun spectateur de plus —, même si la partie s'est
+  /// finie ou que la liste est pleine entre-temps : il la regardait déjà.
+  void watch(String name, Session session, {AvatarLook? avatar, String? token}) {
     if (_phase == RoomPhase.lobby) throw const RoomRejected(ErrorCode.badRequest);
-    if (!watchable) throw RoomRejected(_phase == RoomPhase.over ? ErrorCode.gameStarted : ErrorCode.roomFull);
-    _spectators.add(_Spectator(_uniqueName(name), session, color: avatar?.color, animal: avatar?.animal));
+    final back = token == null ? null : _spectators.where((s) => s.token == token).firstOrNull;
+    final String spectatorToken;
+    if (back != null) {
+      final previous = back.session;
+      if (previous != session) {
+        previous.room = null;
+        previous.connection.close();
+      }
+      back.session = session;
+      spectatorToken = back.token;
+    } else {
+      if (!watchable) throw RoomRejected(_phase == RoomPhase.over ? ErrorCode.gameStarted : ErrorCode.roomFull);
+      spectatorToken = _newToken();
+      _spectators.add(_Spectator(_uniqueName(name), session, spectatorToken, color: avatar?.color, animal: avatar?.animal));
+    }
     session.room = this;
-    _send(session, ServerMessage.watching(code: code));
+    _send(session, ServerMessage.watching(code: code, token: spectatorToken));
     _sendSnapshot(session);
     final selection = _selection;
     if (selection != null && session.wantsKeepSelection && selection.seq == _authority?.actions.length) {

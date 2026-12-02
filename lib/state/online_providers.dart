@@ -307,8 +307,9 @@ class OnlineSession extends Notifier<OnlineState> {
   OnlineCredentials? _credentials;
 
   /// La partie que je regarde (voir [watch]) : de quoi la retrouver après une
-  /// coupure, un spectateur n'ayant pas de jeton.
-  ({String url, String code, String name})? _watching;
+  /// coupure. [token] : le jeton de spectateur reçu par `watching` (en mémoire
+  /// seulement), qui me rend ma place au lieu de me compter une seconde fois.
+  ({String url, String code, String name, String? token})? _watching;
   var _attempt = 0;
 
   /// Vrai quand la fermeture vient de nous (quitter le salon, changer de
@@ -387,7 +388,7 @@ class OnlineSession extends Notifier<OnlineState> {
     // Je l'ai demandé : le journal qui arrive peut remplacer une partie locale restée en mémoire.
     _takeover = true;
     final url = ref.read(onlineServerUrlProvider);
-    _watching = (url: url, code: normalized, name: name);
+    _watching = (url: url, code: normalized, name: name, token: null);
     return _open(ClientMessage.watch(code: normalized, name: name, avatar: _myAvatar), url: url);
   }
 
@@ -399,7 +400,7 @@ class OnlineSession extends Notifier<OnlineState> {
     final watching = _watching;
     if (watching != null) {
       return (
-        message: ClientMessage.watch(code: watching.code, name: watching.name, avatar: _myAvatar),
+        message: ClientMessage.watch(code: watching.code, name: watching.name, avatar: _myAvatar, token: watching.token),
         url: watching.url,
       );
     }
@@ -668,9 +669,15 @@ class OnlineSession extends Notifier<OnlineState> {
     state = state.copyWith(roomCode: message.roomCode, mySeat: message.seat);
   }
 
-  /// Me voilà spectateur (réponse à [watch]) : ni siège ni jeton à garder.
+  /// Me voilà spectateur (réponse à [watch]) : pas de siège, et un jeton de
+  /// spectateur gardé en mémoire seulement (jamais dans le stockage des places), pour
+  /// reprendre ma place après une coupure sans être compté deux fois.
   void _onWatching(ServerMessage message) {
     _attempt = 0;
+    final watching = _watching;
+    if (watching != null) {
+      _watching = (url: watching.url, code: watching.code, name: watching.name, token: message.spectatorToken);
+    }
     _serverFeatures = message.features;
     state = state.copyWith(
       roomCode: message.roomCode,
