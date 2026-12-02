@@ -19,7 +19,12 @@ class _Dice implements Random {
   _Dice(this.prefix);
 
   @override
-  int nextInt(int max) => _i < prefix.length ? prefix[_i++] - 1 : 0;
+  int nextInt(int max) {
+    if (_i >= prefix.length) return 0;
+    final value = prefix[_i++] - 1;
+    if (value >= max) throw StateError('face ${value + 1} hors de 1..$max');
+    return value;
+  }
 
   @override
   double nextDouble() => 0;
@@ -94,6 +99,31 @@ void main() {
     return w;
   }
 
+  /// Joue la partie de [room] jusqu'au bout (voir [quickGame]) : la quinte d'as
+  /// du premier joueur, puis le craque des autres.
+  void playToEnd(Room room, List<(FakeConnection, Session)> players) {
+    send(players[room.authority!.currentSeat!].$2, ClientMessage.begin());
+    for (var step = 0; room.phase != RoomPhase.over; step++) {
+      // Une boucle synchrone échapperait au délai de package:test : un coup refusé
+      // la ferait tourner sans fin.
+      if (step > 100) fail('la partie ne finit pas (coup refusé ?)');
+      final seat = room.authority!.currentSeat!;
+      final turn = room.authority!.engine!.activeTurn;
+      final intent = turn == null
+          ? GameActionType.startTurn
+          : turn.busted
+              ? GameActionType.endBustedTurn
+              : turn.pendingRoll != null
+                  ? GameActionType.applyKeep
+                  : GameActionType.roll;
+      send(players[seat].$2, ClientMessage.play(intent, params: switch (intent) {
+        GameActionType.applyKeep => const {'declineFivesCount': 0},
+        GameActionType.startTurn => const {'useFullHand': true},
+        _ => const {},
+      }));
+    }
+  }
+
   group('spectateurs', () {
     test('rejoindre une partie commencée : refusé, mais regardable pour un client qui sait regarder', () {
       final (code, _) = started(2);
@@ -136,13 +166,30 @@ void main() {
       expect(room.authority!.actions.length, before);
     });
 
+    test('il voit le choix de 5 en cours, à son arrivée comme ensuite', () {
+      final (code, players) = started(2);
+      final room = manager.room(code)!;
+      final starter = players[room.authority!.currentSeat!].$2;
+      send(starter, ClientMessage.begin());
+      send(starter, ClientMessage.play(GameActionType.roll));
+      send(starter, ClientMessage.select(declineFivesCount: 0));
+      final (early, _) = watcher(code);
+      final seq = room.authority!.actions.length;
+      expect(early.of(ServerMessageType.selection).single.seq, seq, reason: 'la sélection déjà faite');
+      send(starter, ClientMessage.select(declineFivesCount: 0));
+      expect(early.of(ServerMessageType.selection), hasLength(2), reason: 'puis chaque nouvelle');
+    });
+
     test('il voit les émotions des joueurs, sans pouvoir en envoyer', () {
       final (code, players) = started(2);
       final (conn, session) = watcher(code);
+      // Le spectateur d'abord : après l'émotion d'un joueur, le délai entre deux
+      // émotions d'un même siège masquerait une fuite sous ce siège.
+      send(session, ClientMessage.emote(Emote.joyful));
+      expect(conn.lastError, ErrorCode.badRequest);
+      expect(players[1].$1.of(ServerMessageType.emote), isEmpty);
       send(players[0].$2, ClientMessage.emote(Emote.joyful));
       expect(conn.of(ServerMessageType.emote).single.seat, 0);
-      send(session, ClientMessage.emote(Emote.joyful));
-      expect(players[1].$1.of(ServerMessageType.emote), hasLength(1));
     });
 
     test('partir, ou perdre sa connexion, le retire de la liste', () {
@@ -187,6 +234,19 @@ void main() {
       expect(players[0].$1.lastRoom.spectators, hasLength(maxSpectators));
     });
 
+    test('une partie suspendue se regarde encore', () {
+      final (code, players) = started(2);
+      manager.disconnect(players[1].$2);
+      clock = clock.add(const Duration(minutes: 3));
+      manager.sweep();
+      expect(manager.room(code)!.phase, RoomPhase.suspended);
+      final late = open();
+      send(late.$2, ClientMessage.join(code: code, name: 'Zoé'));
+      expect(late.$1.of(ServerMessageType.error).last.watchable, isTrue);
+      expect(watcher(code).$1.lastError, isNull);
+      expect(players[0].$1.lastRoom.spectators, hasLength(1));
+    });
+
     test('un code inconnu : salon introuvable', () {
       expect(watcher('ZZZZZ').$1.lastError, ErrorCode.roomNotFound);
     });
@@ -194,24 +254,7 @@ void main() {
     test('une partie finie ne se regarde plus', () {
       final (code, players) = started(2);
       final room = manager.room(code)!;
-      // La quinte d'as du premier joueur, puis le craque de l'autre.
-      send(players[room.authority!.currentSeat!].$2, ClientMessage.begin());
-      while (room.phase != RoomPhase.over) {
-        final seat = room.authority!.currentSeat!;
-        final turn = room.authority!.engine!.activeTurn;
-        final intent = turn == null
-            ? GameActionType.startTurn
-            : turn.busted
-                ? GameActionType.endBustedTurn
-                : turn.pendingRoll != null
-                    ? GameActionType.applyKeep
-                    : GameActionType.roll;
-        send(players[seat].$2, ClientMessage.play(intent, params: switch (intent) {
-          GameActionType.applyKeep => const {'declineFivesCount': 0},
-          GameActionType.startTurn => const {'useFullHand': true},
-          _ => const {},
-        }));
-      }
+      playToEnd(room, players);
       final late = open();
       send(late.$2, ClientMessage.join(code: code, name: 'Zoé'));
       expect(late.$1.of(ServerMessageType.error).last.watchable, isFalse);
@@ -219,33 +262,19 @@ void main() {
     });
 
     test('une revanche : le spectateur reçoit le journal de la nouvelle partie', () {
-      // Partie finie (voir le test précédent), puis revanche acceptée par les deux.
+      // Partie finie (playToEnd), puis revanche acceptée par les deux.
       final (code, players) = started(2);
       final (conn, _) = watcher(code);
       final room = manager.room(code)!;
-      send(players[room.authority!.currentSeat!].$2, ClientMessage.begin());
-      while (room.phase != RoomPhase.over) {
-        final seat = room.authority!.currentSeat!;
-        final turn = room.authority!.engine!.activeTurn;
-        final intent = turn == null
-            ? GameActionType.startTurn
-            : turn.busted
-                ? GameActionType.endBustedTurn
-                : turn.pendingRoll != null
-                    ? GameActionType.applyKeep
-                    : GameActionType.roll;
-        send(players[seat].$2, ClientMessage.play(intent, params: switch (intent) {
-          GameActionType.applyKeep => const {'declineFivesCount': 0},
-          GameActionType.startTurn => const {'useFullHand': true},
-          _ => const {},
-        }));
-      }
+      playToEnd(room, players);
       send(players[0].$2, ClientMessage.rematch(RematchAnswer.propose));
       send(players[1].$2, ClientMessage.rematch(RematchAnswer.accept));
       expect(room.phase, RoomPhase.playing);
       expect(conn.of(ServerMessageType.rematch), isEmpty, reason: 'le vote ne le regarde pas');
       expect(conn.of(ServerMessageType.snapshot), hasLength(2));
       expect(conn.of(ServerMessageType.snapshot).last.actions.first.type, GameActionType.presetOrder);
+      expect(conn.of(ServerMessageType.joined), isEmpty, reason: 'toujours ni siège ni jeton');
+      expect(players[0].$1.lastRoom.spectators.single.name, 'Zoé');
     });
   });
 }
