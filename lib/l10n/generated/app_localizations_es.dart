@@ -1285,7 +1285,7 @@ class AppLocalizationsEs extends AppLocalizations {
       '¿Pero qué elección tan extraña es esta?';
 
   @override
-  String get emotePhraseAllThatForThis => '¡Tanto para esto!';
+  String get emotePhraseAllThatForThis => '¡Tanto esfuerzo para esto!';
 
   @override
   String get emotePhraseAnyoneThere => '¿Hay alguien?';

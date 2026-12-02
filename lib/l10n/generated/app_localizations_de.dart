@@ -1289,7 +1289,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Was ist denn das für eine seltsame Wahl?';
 
   @override
-  String get emotePhraseAllThatForThis => 'So viel Aufwand für das!';
+  String get emotePhraseAllThatForThis => 'So viel Aufwand dafür!';
 
   @override
   String get emotePhraseAnyoneThere => 'Ist da jemand?';
