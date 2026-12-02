@@ -1225,5 +1225,14 @@
   "@creditsButton": {"description": "Bouton du dialogue \"À propos\" qui ouvre la fenêtre des crédits (les bibliothèques utilisées), et titre de cette fenêtre."},
 
   "acknowledgementsIntro": "Un grand merci à tous les bêta-testeurs de la première heure pour leurs remarques et conseils, en particulier :",
-  "@acknowledgementsIntro": {"description": "Texte de l'écran des remerciements, avant la liste des pseudos des beta-testeurs de la première heure (les noms eux-mêmes ne se traduisent pas)."}
+  "@acknowledgementsIntro": {"description": "Texte de l'écran des remerciements, avant la liste des pseudos des beta-testeurs de la première heure (les noms eux-mêmes ne se traduisent pas)."},
+
+  "onlineWatchPrompt": "Voulez-vous regarder la partie en cours ?",
+  "@onlineWatchPrompt": {"description": "Texte de la popup qui s'ouvre quand on rejoint un salon dont la partie a déjà commencé (son titre est onlineErrorGameStarted) : propose de la regarder en spectateur."},
+  "onlineSpectatorsTitle": "Spectateurs",
+  "@onlineSpectatorsTitle": {"description": "Titre de la fenêtre qui liste les spectateurs d'une partie en ligne."},
+  "onlineSpectatorsCount": "{count, plural, one{{count} spectateur} other{{count} spectateurs}}",
+  "@onlineSpectatorsCount": {"description": "Nom accessible (et info-bulle) du compteur « 👁 N » des spectateurs d'une partie en ligne.", "placeholders": {"count": {"type": "int"}}},
+  "onlineSpectatingBanner": "Vous regardez cette partie.",
+  "@onlineSpectatingBanner": {"description": "Bandeau de l'écran de jeu quand on regarde une partie en ligne sans y jouer."}
 }

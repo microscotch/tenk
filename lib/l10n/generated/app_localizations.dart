@@ -2605,6 +2605,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Un grand merci à tous les bêta-testeurs de la première heure pour leurs remarques et conseils, en particulier :'**
   String get acknowledgementsIntro;
+
+  /// Texte de la popup qui s'ouvre quand on rejoint un salon dont la partie a déjà commencé (son titre est onlineErrorGameStarted) : propose de la regarder en spectateur.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voulez-vous regarder la partie en cours ?'**
+  String get onlineWatchPrompt;
+
+  /// Titre de la fenêtre qui liste les spectateurs d'une partie en ligne.
+  ///
+  /// In fr, this message translates to:
+  /// **'Spectateurs'**
+  String get onlineSpectatorsTitle;
+
+  /// Nom accessible (et info-bulle) du compteur « 👁 N » des spectateurs d'une partie en ligne.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{{count} spectateur} other{{count} spectateurs}}'**
+  String onlineSpectatorsCount(int count);
+
+  /// Bandeau de l'écran de jeu quand on regarde une partie en ligne sans y jouer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous regardez cette partie.'**
+  String get onlineSpectatingBanner;
 }
 
 class _AppLocalizationsDelegate

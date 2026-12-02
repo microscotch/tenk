@@ -468,5 +468,10 @@
   "acknowledgementsButton": "Danksagung",
   "creditsButton": "Mitwirkende",
 
-  "acknowledgementsIntro": "Ein großes Dankeschön an alle Beta-Tester der ersten Stunde für ihre Anmerkungen und Ratschläge, insbesondere:"
+  "acknowledgementsIntro": "Ein großes Dankeschön an alle Beta-Tester der ersten Stunde für ihre Anmerkungen und Ratschläge, insbesondere:",
+
+  "onlineWatchPrompt": "Möchtest du das laufende Spiel ansehen?",
+  "onlineSpectatorsTitle": "Zuschauer",
+  "onlineSpectatorsCount": "{count, plural, one{{count} Zuschauer} other{{count} Zuschauer}}",
+  "onlineSpectatingBanner": "Du schaust diesem Spiel zu."
 }

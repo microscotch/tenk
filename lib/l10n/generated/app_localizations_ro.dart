@@ -1485,4 +1485,25 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String get acknowledgementsIntro =>
       'Un mare mulțumesc tuturor beta testerilor din prima oră pentru observațiile și sfaturile lor, în special:';
+
+  @override
+  String get onlineWatchPrompt => 'Vrei să urmărești jocul în desfășurare?';
+
+  @override
+  String get onlineSpectatorsTitle => 'Spectatori';
+
+  @override
+  String onlineSpectatorsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count de spectatori',
+      few: '$count spectatori',
+      one: '$count spectator',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get onlineSpectatingBanner => 'Urmărești acest joc.';
 }

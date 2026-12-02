@@ -35,6 +35,19 @@ class Session {
   bool get wantsEmotes2 => features.contains(emotes2Feature);
   bool get wantsLobbyEmotes => features.contains(lobbyEmotesFeature);
   bool get wantsRematch => features.contains(rematchFeature);
+  bool get wantsSpectate => features.contains(spectateFeature);
+}
+
+/// Quelqu'un qui regarde la partie sans y jouer (voir [spectateFeature]) : ni
+/// siège ni jeton. Sa connexion perdue, il disparaît de la liste ; son app revient
+/// en renvoyant `watch`.
+class _Spectator {
+  final String name;
+  final Session session;
+  final String? color;
+  final String? animal;
+
+  _Spectator(this.name, this.session, {this.color, this.animal});
 }
 
 class _Seat {
@@ -89,6 +102,9 @@ class Room {
   final ServerConfig config;
 
   final List<_Seat> _seats = [];
+
+  /// Ceux qui regardent la partie (voir [spectateFeature]).
+  final List<_Spectator> _spectators = [];
 
   /// L'hôte : celui qui a créé le salon (ou, s'il part avant le départ, le
   /// premier des joueurs restants). Son rôle ne tient PAS à sa place autour de
@@ -164,6 +180,53 @@ class Room {
 
   int _seatOfSession(Session session) => _seats.indexWhere((s) => s.session == session);
 
+  int get spectatorCount => _spectators.length;
+
+  /// Vrai quand un joueur refusé (la partie a commencé) peut la regarder : elle est
+  /// en cours (pas finie) et il reste de la place parmi les spectateurs.
+  bool get watchable =>
+      (_phase == RoomPhase.playing || _phase == RoomPhase.suspended) && _spectators.length < maxSpectators;
+
+  /// Ajoute un spectateur à la partie en cours : il reçoit `watching`, le journal
+  /// entier, la sélection de 5 en cours, puis tout ce que reçoivent les joueurs
+  /// (sauf le vote d'une revanche, qui ne le regarde pas). Lève [RoomRejected] si
+  /// la partie ne se regarde pas.
+  void watch(String name, Session session, {AvatarLook? avatar}) {
+    if (_phase == RoomPhase.lobby) throw const RoomRejected(ErrorCode.badRequest);
+    if (!watchable) throw RoomRejected(_phase == RoomPhase.over ? ErrorCode.gameStarted : ErrorCode.roomFull);
+    _spectators.add(_Spectator(_uniqueName(name), session, color: avatar?.color, animal: avatar?.animal));
+    session.room = this;
+    _send(session, ServerMessage.watching(code: code));
+    _sendSnapshot(session);
+    final selection = _selection;
+    if (selection != null && session.wantsKeepSelection && selection.seq == _authority?.actions.length) {
+      _send(session, ServerMessage.selection(seq: selection.seq, declineFivesCount: selection.declineFivesCount));
+    }
+    _broadcastRoom();
+  }
+
+  /// Retire le spectateur de [session], s'il en est un. Rend vrai s'il en était un.
+  bool _removeSpectator(Session session) {
+    final index = _spectators.indexWhere((s) => s.session == session);
+    if (index < 0) return false;
+    _spectators.removeAt(index);
+    session.room = null;
+    _broadcastRoom();
+    return true;
+  }
+
+  /// Toutes les connexions qui suivent la partie : les joueurs présents, puis les
+  /// spectateurs.
+  Iterable<Session> get _audience sync* {
+    for (final s in _seats) {
+      final session = s.session;
+      if (session != null) yield session;
+    }
+    for (final s in _spectators) {
+      yield s.session;
+    }
+  }
+
   /// Ajoute un joueur. [avatar] : la pastille qu'il annonce, relayée aux autres joueurs.
   /// Lève [RoomFull] ou [GameAlreadyStarted].
   ({int seat, String token}) join(String name, Session session, {AvatarLook? avatar}) {
@@ -208,6 +271,7 @@ class Room {
 
   /// La connexion d'un joueur s'est coupée : son siège l'attend.
   void disconnected(Session session) {
+    if (_removeSpectator(session)) return;
     final seat = _seatOfSession(session);
     if (seat < 0) return;
     _seats[seat]
@@ -290,7 +354,15 @@ class Room {
 
   void handle(Session session, ClientMessage message) {
     final seat = _seatOfSession(session);
-    if (seat < 0) return;
+    if (seat < 0) {
+      // Un spectateur ne fait que partir : il ne joue pas, et n'envoie pas d'émotion.
+      if (message.type == ClientMessageType.leave) {
+        _removeSpectator(session);
+      } else if (_spectators.any((s) => s.session == session)) {
+        _send(session, ServerMessage.error(ErrorCode.badRequest, 'spectateur'));
+      }
+      return;
+    }
     _touch();
     switch (message.type) {
       case ClientMessageType.reorder:
@@ -313,6 +385,7 @@ class Room {
       case ClientMessageType.create:
       case ClientMessageType.join:
       case ClientMessageType.rejoin:
+      case ClientMessageType.watch:
         _send(session, ServerMessage.error(ErrorCode.badRequest, 'déjà dans un salon'));
     }
   }
@@ -547,9 +620,9 @@ class Room {
     _authority = rematch;
     _phase = RoomPhase.playing;
     _begun = true;
-    for (final s in _seats) {
-      final session = s.session;
-      if (session != null) _sendSnapshot(session);
+    // Les spectateurs restent : ils regardent la revanche.
+    for (final session in _audience) {
+      _sendSnapshot(session);
     }
     _broadcastRoom();
   }
@@ -570,9 +643,8 @@ class Room {
     final seq = authority.actions.length;
     _selection = (seq: seq, declineFivesCount: declineFivesCount);
     final message = ServerMessage.selection(seq: seq, declineFivesCount: declineFivesCount);
-    for (final s in _seats) {
-      final other = s.session;
-      if (other != null && other != session && other.wantsKeepSelection) _send(other, message);
+    for (final other in _audience) {
+      if (other != session && other.wantsKeepSelection) _send(other, message);
     }
   }
 
@@ -598,9 +670,9 @@ class Room {
     final message = ServerMessage.emote(seat: seat, emote: emote, phrase: phrase);
     final downgraded = downgradeForV1(emote, phrase);
     final v1Message = downgraded == null ? null : ServerMessage.emote(seat: seat, emote: downgraded.$1, phrase: downgraded.$2);
-    for (final s in _seats) {
-      final session = s.session;
-      if (session == null || !session.wantsEmotes) continue;
+    // Les spectateurs les voient aussi (il n'y en a pas dans le salon d'avant le départ).
+    for (final session in _audience) {
+      if (!session.wantsEmotes) continue;
       if (inLobby && !session.wantsLobbyEmotes) continue;
       final forHim = session.wantsEmotes2 ? message : v1Message;
       if (forHim != null) _send(session, forHim);
@@ -659,11 +731,12 @@ class Room {
     _cancelBot();
     _vote?.timer?.cancel();
     _vote = null;
-    for (final s in _seats) {
-      s.session?.room = null;
-      s.session?.connection.close();
+    for (final session in _audience.toList()) {
+      session.room = null;
+      session.connection.close();
     }
     _seats.clear();
+    _spectators.clear();
   }
 
   void _renumber() {
@@ -693,12 +766,13 @@ class Room {
         ],
         hostSeat: hostSeat,
         begun: _begun,
+        spectators: [for (final s in _spectators) SpectatorInfo(name: s.name, color: s.color, animal: s.animal)],
       ));
 
+  /// À tous les joueurs présents et aux spectateurs.
   void _broadcast(ServerMessage message) {
-    for (final s in _seats) {
-      final session = s.session;
-      if (session != null) _send(session, message);
+    for (final session in _audience) {
+      _send(session, message);
     }
   }
 
@@ -708,7 +782,7 @@ class Room {
 
   /// Deux joueurs ne portent pas le même pseudo dans un salon : le second est suffixé.
   String _uniqueName(String name) {
-    final taken = {for (final s in _seats) s.name.toLowerCase()};
+    final taken = {for (final s in _seats) s.name.toLowerCase(), for (final s in _spectators) s.name.toLowerCase()};
     if (!taken.contains(name.toLowerCase())) return name;
     for (var n = 2;; n++) {
       final suffix = ' $n';

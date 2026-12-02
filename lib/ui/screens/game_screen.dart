@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderShiftedBox, BoxParentData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../game/avatar_catalog.dart' show avatarColorById;
 import '../../game/ai/ai_profiles.dart';
 import '../../game/combination.dart';
 import '../../game/game_engine.dart';
@@ -2049,6 +2050,13 @@ class _GameScreenState extends ConsumerState<GameScreen>
       popToHome(context);
       return;
     }
+    // Un spectateur n'a pas de place à garder ni à céder : il s'en va, sans rien demander.
+    if (ref.read(onlineSessionProvider).spectating) {
+      _exiting = true;
+      popToHome(context);
+      await ref.read(onlineSessionProvider.notifier).leave();
+      return;
+    }
     _exiting = true;
     final l10n = AppLocalizations.of(context);
     final session = ref.read(onlineSessionProvider);
@@ -2084,12 +2092,13 @@ class _GameScreenState extends ConsumerState<GameScreen>
     await (choice == _OnlineExit.pause ? notifier.disconnect() : notifier.leaveGame());
   }
 
-  /// Vrai quand l'écran montre les boutons d'émotion et la barre Historique :
-  /// une partie en ligne jouée (pas un rejeu), sur un serveur qui relaie les
-  /// émotions.
+  /// Vrai quand l'écran montre les boutons d'émotion : une partie en ligne jouée
+  /// (pas un rejeu, ni regardée en spectateur — il voit les bulles sans en
+  /// envoyer), sur un serveur qui relaie les émotions.
   bool get _emotesShown =>
       !widget.replayMode &&
       ref.watch(gameProvider.notifier).isOnline &&
+      !ref.watch(onlineSessionProvider.select((s) => s.spectating)) &&
       ref.watch(onlineSessionProvider.select((s) => s.emotesEnabled));
 
   /// L'historique replié, en bas de l'écran : rien qu'une petite encoche
@@ -2125,9 +2134,106 @@ class _GameScreenState extends ConsumerState<GameScreen>
     );
   }
 
+  /// Le haut d'une partie en ligne : la ligne des spectateurs (voir
+  /// [_spectatorLine]), puis le bandeau d'état (voir [_onlineStatusBanner]).
+  Widget _onlineBanner() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [_spectatorLine(), _onlineStatusBanner()],
+    );
+  }
+
+  /// Qui regarde la partie : « Vous regardez cette partie. » quand c'est mon cas, et
+  /// le compteur « 👁 N » des spectateurs, qui en ouvre la liste. Rien quand
+  /// personne ne regarde.
+  Widget _spectatorLine() {
+    final l10n = AppLocalizations.of(context);
+    final spectating = ref.watch(onlineSessionProvider.select((s) => s.spectating));
+    final spectators = ref.watch(onlineSessionProvider.select((s) => s.spectators));
+    if (!spectating && spectators.isEmpty) return const SizedBox.shrink();
+    final muted = TableColors.of(context).muted;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: spectating
+                ? Text(l10n.onlineSpectatingBanner, style: TextStyle(color: muted, fontStyle: FontStyle.italic))
+                : const SizedBox.shrink(),
+          ),
+          if (spectators.isNotEmpty)
+            Tooltip(
+              message: l10n.onlineSpectatorsCount(spectators.length),
+              child: InkWell(
+                key: const ValueKey('spectators-count'),
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => _showSpectators(spectators),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.visibility, size: 18, color: muted),
+                      const SizedBox(width: 4),
+                      Text('${spectators.length}', style: TextStyle(color: muted)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// La liste des spectateurs : leur pastille, puis leur pseudo.
+  void _showSpectators(List<SpectatorInfo> spectators) {
+    final l10n = AppLocalizations.of(context);
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.onlineSpectatorsTitle),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final spectator in spectators)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      PlayerAvatarWidget(
+                        name: spectator.name,
+                        size: 32,
+                        color: switch (avatarColorById(spectator.color)) {
+                          final choice? => Color(choice.argb),
+                          null => null,
+                        },
+                        animal: spectator.animal,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(spectator.name, overflow: TextOverflow.ellipsis)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(MaterialLocalizations.of(dialogContext).closeButtonLabel),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// Le bandeau d'état d'une partie en ligne : connexion perdue, ou partie
   /// suspendue parce qu'un joueur manque depuis trop longtemps. Rien quand tout va bien.
-  Widget _onlineBanner() {
+  Widget _onlineStatusBanner() {
     final l10n = AppLocalizations.of(context);
     final online = ref.watch(onlineSessionProvider);
     final text = online.status != OnlineStatus.online

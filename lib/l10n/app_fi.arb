@@ -468,5 +468,10 @@
   "acknowledgementsButton": "Kiitokset",
   "creditsButton": "Tekijät",
 
-  "acknowledgementsIntro": "Suuri kiitos kaikille alkuvaiheen beta-testaajille palautteesta ja neuvoista, erityisesti:"
+  "acknowledgementsIntro": "Suuri kiitos kaikille alkuvaiheen beta-testaajille palautteesta ja neuvoista, erityisesti:",
+
+  "onlineWatchPrompt": "Haluatko katsoa käynnissä olevaa peliä?",
+  "onlineSpectatorsTitle": "Katsojat",
+  "onlineSpectatorsCount": "{count, plural, one{{count} katsoja} other{{count} katsojaa}}",
+  "onlineSpectatingBanner": "Katsot tätä peliä."
 }

@@ -45,6 +45,16 @@ const String startSignalFeature = 'startSignal';
 /// en ligne (`rematch` dans les deux sens).
 const String rematchFeature = 'rematch';
 
+/// Fonction facultative : regarder une partie déjà commencée sans y jouer. Un
+/// `join` refusé parce que la partie a commencé dit alors si elle se regarde
+/// ([ServerMessage.watchable]) ; le client peut y entrer en spectateur
+/// (`watch` → `watching`), suivre chaque coup et voir les émotions, sans siège ni
+/// jeton. Les joueurs voient la liste des spectateurs ([ServerMessage.spectators]).
+const String spectateFeature = 'spectate';
+
+/// Au plus autant de spectateurs par salon.
+const int maxSpectators = 12;
+
 /// Les fonctions facultatives que ce serveur sait gérer, annoncées dans
 /// `joined`. Client et serveur s'annoncent les leurs et n'envoient à l'autre que
 /// ce qu'il a annoncé : un client ou un serveur d'avant, qui n'annonce rien, ne
@@ -62,6 +72,7 @@ const List<String> serverFeatures = [
   seatBotsFeature,
   startSignalFeature,
   rematchFeature,
+  spectateFeature,
 ];
 
 /// Les fonctions facultatives que l'app sait gérer, annoncées dans
@@ -74,14 +85,15 @@ const List<String> clientFeatures = [
   seatBotsFeature,
   startSignalFeature,
   rematchFeature,
+  spectateFeature,
 ];
 
 const int _maxFeatures = 16;
 const int _maxFeatureLength = 32;
 
-enum ClientMessageType { create, join, rejoin, reorder, start, leave, play, select, emote, begin, rematch }
+enum ClientMessageType { create, join, rejoin, reorder, start, leave, play, select, emote, begin, rematch, watch }
 
-enum ServerMessageType { joined, room, action, snapshot, error, selection, emote, rematch }
+enum ServerMessageType { joined, room, action, snapshot, error, selection, emote, rematch, watching }
 
 /// Étape d'un salon. Pas de nouvelle valeur ici : un client d'avant ne saurait
 /// pas la lire, et redemanderait tout en boucle (la revanche se joue donc dans
@@ -173,6 +185,20 @@ class ClientMessage {
   /// pour tous (voir [startSignalFeature]).
   factory ClientMessage.begin() => const ClientMessage._(ClientMessageType.begin);
 
+  /// Regarder la partie déjà commencée du salon [code], sans y jouer (voir
+  /// [spectateFeature]) : [name] et [avatar] s'affichent dans la liste des
+  /// spectateurs des joueurs. Envoyé seulement après un `join` refusé qui disait la
+  /// partie regardable : un serveur d'avant ne le connaît pas.
+  factory ClientMessage.watch({
+    required String code,
+    required String name,
+    List<String> features = clientFeatures,
+    AvatarLook? avatar,
+  }) => ClientMessage._(
+    ClientMessageType.watch,
+    {'code': code, 'name': name, 'features': features, ..._avatarEntry(avatar)},
+  );
+
   /// Ma réponse à une revanche (voir [rematchFeature]).
   factory ClientMessage.rematch(RematchAnswer answer) =>
       ClientMessage._(ClientMessageType.rematch, {'answer': answer.name});
@@ -187,7 +213,7 @@ class ClientMessage {
   /// L'intention d'un message `play`.
   GameActionType get intent => GameActionType.values.byName(params['intent'] as String);
 
-  /// Les fonctions annoncées par `create`/`join`/`rejoin` ; vide pour un client
+  /// Les fonctions annoncées par `create`/`join`/`rejoin`/`watch` ; vide pour un client
   /// d'avant, qui n'en annonce aucune.
   List<String> get features => (params['features'] as List?)?.cast<String>() ?? const [];
 
@@ -240,6 +266,13 @@ class ClientMessage {
         return ClientMessage.begin();
       case ClientMessageType.rematch:
         return ClientMessage.rematch(_enumByName(RematchAnswer.values, raw['answer'], 'answer'));
+      case ClientMessageType.watch:
+        return ClientMessage.watch(
+          code: _code(raw),
+          name: _name(raw),
+          features: _features(raw),
+          avatar: _avatar(raw['avatar']),
+        );
     }
   }
 }
@@ -302,6 +335,38 @@ class SeatInfo {
   int get hashCode => Object.hash(name, connected, bot, color, animal);
 }
 
+/// Un spectateur d'un salon (voir [spectateFeature]), tel que les clients le voient :
+/// son pseudo et sa pastille, rien d'autre.
+class SpectatorInfo {
+  final String name;
+  final String? color;
+  final String? animal;
+
+  const SpectatorInfo({required this.name, this.color, this.animal});
+
+  AvatarLook? get avatar => color == null && animal == null ? null : AvatarLook(color: color, animal: animal);
+
+  Map<String, dynamic> toJson() => {'name': name, 'color': ?color, 'animal': ?animal};
+
+  /// Lecture indulgente de la pastille, comme [SeatInfo.fromJson].
+  factory SpectatorInfo.fromJson(Object? json) {
+    final map = _map(json, 'spectator');
+    final avatar = _avatar(map);
+    return SpectatorInfo(
+      name: _string(map, 'name', min: 1, max: maxPlayerNameLength),
+      color: avatar?.color,
+      animal: avatar?.animal,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is SpectatorInfo && other.name == name && other.color == color && other.animal == animal;
+
+  @override
+  int get hashCode => Object.hash(name, color, animal);
+}
+
 /// Ce que le serveur envoie aux clients.
 class ServerMessage {
   final ServerMessageType type;
@@ -321,13 +386,16 @@ class ServerMessage {
 
   /// L'état du salon, rediffusé à chaque arrivée, départ ou changement d'étape.
   /// [begun] : le joueur qui commence a lancé la partie (voir
-  /// [startSignalFeature]) ; écrit seulement quand il est vrai.
+  /// [startSignalFeature]) ; écrit seulement quand il est vrai. [spectators] :
+  /// qui regarde la partie (voir [spectateFeature]) ; écrit seulement quand il y
+  /// en a — un champ de plus, qu'un client d'avant ignore.
   factory ServerMessage.room({
     required String code,
     required RoomPhase phase,
     required List<SeatInfo> seats,
     required int hostSeat,
     bool begun = false,
+    List<SpectatorInfo> spectators = const [],
   }) =>
       ServerMessage._(ServerMessageType.room, {
         'code': code,
@@ -335,7 +403,14 @@ class ServerMessage {
         'seats': [for (final s in seats) s.toJson()],
         'hostSeat': hostSeat,
         if (begun) 'begun': true,
+        if (spectators.isNotEmpty) 'spectators': [for (final s in spectators) s.toJson()],
       });
+
+  /// Réponse à `watch` : me voilà spectateur du salon [code] (voir
+  /// [spectateFeature]), avec les fonctions de ce serveur. Pas de siège ni de
+  /// jeton : une connexion perdue se retrouve en renvoyant `watch`.
+  factory ServerMessage.watching({required String code, List<String> features = serverFeatures}) =>
+      ServerMessage._(ServerMessageType.watching, {'code': code, 'features': features});
 
   /// Une action de plus au journal : [seq] est son rang, pour repérer un trou.
   factory ServerMessage.action({required int seq, required GameAction action}) =>
@@ -377,8 +452,14 @@ class ServerMessage {
         if (answers.isNotEmpty) 'answers': {for (final e in answers.entries) '${e.key}': e.value},
       });
 
-  factory ServerMessage.error(ErrorCode code, [String message = '']) =>
-      ServerMessage._(ServerMessageType.error, {'code': code.name, if (message.isNotEmpty) 'message': message});
+  /// [watchable] : un `join` refusé ([ErrorCode.gameStarted]) sur une partie qui se
+  /// regarde (voir [spectateFeature]) ; écrit seulement quand il est vrai.
+  factory ServerMessage.error(ErrorCode code, [String message = '', bool watchable = false]) =>
+      ServerMessage._(ServerMessageType.error, {
+        'code': code.name,
+        if (message.isNotEmpty) 'message': message,
+        if (watchable) 'watchable': true,
+      });
 
   Map<String, dynamic> toJson() => {'v': onlineProtocolVersion, 'type': type.name, 'params': params};
 
@@ -397,6 +478,18 @@ class ServerMessage {
 
   /// Le joueur qui commence a lancé la partie (`room`, voir [startSignalFeature]).
   bool get begun => params['begun'] == true;
+
+  /// La partie refusée à un `join` peut se regarder (`error`, voir [spectateFeature]).
+  bool get watchable => params['watchable'] == true;
+
+  /// Les spectateurs du salon (`room`, voir [spectateFeature]) ; aucun pour un
+  /// serveur d'avant.
+  List<SpectatorInfo> get spectators {
+    final raw = params['spectators'];
+    if (raw == null) return const [];
+    if (raw is! List || raw.length > maxSpectators) throw const FormatException('spectators: liste attendue');
+    return [for (final s in raw) SpectatorInfo.fromJson(s)];
+  }
 
   /// L'étape d'une revanche (`rematch`).
   RematchStatus get rematchStatus => _enumByName(RematchStatus.values, params['status'], 'status');
@@ -424,7 +517,7 @@ class ServerMessage {
     return answers;
   }
 
-  /// Les fonctions annoncées par `joined` ; vide pour un serveur d'avant.
+  /// Les fonctions annoncées par `joined` (ou `watching`) ; vide pour un serveur d'avant.
   List<String> get features => params.containsKey('features') ? _features(params) : const [];
   RoomPhase get phase => _enumByName(RoomPhase.values, params['phase'], 'phase');
   ErrorCode get errorCode => _enumByName(ErrorCode.values, params['code'], 'code');

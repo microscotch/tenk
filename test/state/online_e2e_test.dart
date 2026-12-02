@@ -32,7 +32,14 @@ void main() {
     server = await Process.start('dart', ['run', 'bin/server.dart'],
         workingDirectory: 'server',
         // Un bot de siège qui ne réfléchit pas 1,5 s par coup : le test n'attend pas.
-        environment: {'PORT': '$port', 'HOST': '127.0.0.1', 'TENK_LATEST_BUILDS_URL': '', 'TENK_BOT_DELAY_MS': '50'});
+        // Et tous les clients du test viennent de la même adresse : plus de salons par minute qu'un joueur.
+        environment: {
+          'PORT': '$port',
+          'HOST': '127.0.0.1',
+          'TENK_LATEST_BUILDS_URL': '',
+          'TENK_BOT_DELAY_MS': '50',
+          'TENK_ROOMS_PER_MINUTE': '30',
+        });
     final ready = Completer<void>();
     server.stdout.transform(utf8.decoder).listen((line) {
       if (line.contains('à l\'écoute') && !ready.isCompleted) ready.complete();
@@ -137,6 +144,58 @@ void main() {
       [for (final p in bobBack.read(gameProvider)!.players) p.totalScore],
       [for (final p in anna.read(gameProvider)!.players) p.totalScore],
     );
+  }, timeout: const Timeout(Duration(seconds: 120)));
+
+  test('une partie commencée se regarde : le spectateur suit chaque coup, les joueurs le voient', () async {
+    final anna = newClient(FakeCredentialsStore());
+    final bob = newClient(FakeCredentialsStore());
+    final zoeCredentials = FakeCredentialsStore();
+    final zoe = newClient(zoeCredentials);
+    await anna.read(onlineSessionProvider.notifier).create('Anna');
+    await until(() => anna.read(onlineSessionProvider).phase == RoomPhase.lobby, 'salon créé');
+    final code = anna.read(onlineSessionProvider).roomCode!;
+    await bob.read(onlineSessionProvider.notifier).join(code, 'Bob');
+    await until(() => bob.read(onlineSessionProvider).mySeat != null, 'siège reçu par Bob');
+    anna.read(onlineSessionProvider.notifier).start();
+    await until(
+      () => anna.read(onlineSessionProvider).gameStarted && bob.read(onlineSessionProvider).gameStarted,
+      'partie commencée chez les deux',
+    );
+
+    // Trop tard pour jouer : le serveur le dit, et dit qu'elle se regarde.
+    await zoe.read(onlineSessionProvider.notifier).join(code, 'Zoé');
+    await until(() => zoe.read(onlineSessionProvider).error == ErrorCode.gameStarted, 'join refusé');
+    expect(zoe.read(onlineSessionProvider).errorWatchable, isTrue);
+
+    await zoe.read(onlineSessionProvider.notifier).watch(code, 'Zoé');
+    await until(() => zoe.read(onlineSessionProvider).gameStarted, 'journal reçu par Zoé');
+    expect(zoe.read(onlineSessionProvider).spectating, isTrue);
+    expect(zoe.read(gameProvider.notifier).isSpectating, isTrue);
+    expect(zoeCredentials.saved, isNull);
+    await until(() => anna.read(onlineSessionProvider).spectators.isNotEmpty, 'Anna voit Zoé');
+    expect(anna.read(onlineSessionProvider).spectators.single.name, 'Zoé');
+
+    // Des coups : Zoé voit les mêmes dés et les mêmes scores.
+    final players = [anna, bob];
+    for (var move = 0; move < 12 && !(anna.read(gameProvider)?.gameOver ?? false); move++) {
+      final mover = players.firstWhere((c) => c.read(gameProvider.notifier).isMyOnlineTurn);
+      final before = mover.read(gameProvider.notifier).onlineActionCount;
+      playOneMove(mover.read(gameProvider.notifier));
+      await until(
+        () => [...players, zoe].every((c) => c.read(gameProvider.notifier).onlineActionCount > before),
+        'coup ${move + 1} reçu par tous',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      final a = anna.read(gameProvider)!;
+      final z = zoe.read(gameProvider)!;
+      expect([for (final p in z.players) p.totalScore], [for (final p in a.players) p.totalScore]);
+      expect(z.activeTurn?.pendingRoll?.faces, a.activeTurn?.pendingRoll?.faces, reason: 'mêmes dés');
+    }
+
+    // Zoé s'en va : les joueurs ne la voient plus.
+    await zoe.read(onlineSessionProvider.notifier).leaveGame();
+    await until(() => anna.read(onlineSessionProvider).spectators.isEmpty, 'Zoé partie');
+    expect(anna.read(onlineSessionProvider).seats, hasLength(2));
   }, timeout: const Timeout(Duration(seconds: 120)));
 
   test('seul le premier joueur lance la partie ; un joueur qui part est remplacé par un bot qui joue ses tours', () async {

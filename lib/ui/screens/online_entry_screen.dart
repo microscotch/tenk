@@ -80,9 +80,41 @@ class _OnlineEntryScreenState extends ConsumerState<OnlineEntryScreen> {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
   }
 
+  /// Le salon demandé joue déjà sa partie : la popup reprend le message d'origine
+  /// en titre et propose de la regarder en spectateur (voir `spectateFeature`).
+  Future<void> _offerToWatch() async {
+    final l10n = AppLocalizations.of(context);
+    final code = _code.text;
+    final watch = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.onlineErrorGameStarted),
+        content: Text(l10n.onlineWatchPrompt),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l10n.cancelButton)),
+          FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(l10n.validateButton)),
+        ],
+      ),
+    );
+    final name = _onlineNameNow;
+    if (watch != true || !mounted || name == null) return;
+    await ref.read(onlineSessionProvider.notifier).watch(code, name);
+  }
+
+  /// [_onlineName], lu hors d'un `build`.
+  String? get _onlineNameNow {
+    final name = ref.read(myProfileProvider)?.displayName;
+    return name != null && isValidOnlineName(name) ? name.trim() : null;
+  }
+
   Future<void> _confirmLeave() async {
     final l10n = AppLocalizations.of(context);
     final before = ref.read(onlineSessionProvider);
+    // Un spectateur n'a pas de place à perdre : il s'en va sans confirmation.
+    if (before.spectating) {
+      await ref.read(onlineSessionProvider.notifier).leave();
+      return;
+    }
     final inGame = before.gameStarted && before.phase != RoomPhase.over;
     final leave = await showDialog<bool>(
       context: context,
@@ -117,6 +149,12 @@ class _OnlineEntryScreenState extends ConsumerState<OnlineEntryScreen> {
     final online = ref.watch(onlineSessionProvider);
     ref.listen<OnlineState>(onlineSessionProvider, (previous, next) {
       if (next.errorSerial != (previous?.errorSerial ?? 0) && next.error != null) {
+        // La partie a commencé, mais se regarde : plutôt qu'un simple message, on
+        // propose de la regarder.
+        if (next.error == ErrorCode.gameStarted && next.errorWatchable) {
+          _offerToWatch();
+          return;
+        }
         final message = onlineErrorMessage(l10n, next.error!, unreachable: next.unreachable);
         if (message != null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
       }

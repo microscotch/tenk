@@ -593,6 +593,20 @@ which advances the test clock), never a bare `Timer`.
   New phrases need the server redeployed before the app ships: the running server refuses ids it doesn't know.
   Online only: the game screen, the game-over screen and the lobby show the emote buttons and bubbles (the history is the
   bottom bar, as in every mode); the lobby's player list also shows each player's pastille before their name.
+- **Spectators** (`spectateFeature`): a `join` on a started game is still refused (`gameStarted`), but the error says
+  whether it can be watched (`watchable`: playing or suspended, fewer than `maxSpectators`, and only to a client that
+  announced the feature). `OnlineEntryScreen` turns it into a popup (title: the original message; Cancel / Validate);
+  against an older server it stays the plain snackbar. Validate sends `watch` (`OnlineSession.watch`): the room answers
+  `watching` (no seat, no token), the journal, the pending 5s selection, then everything the players get (actions,
+  `room`, emotes, a rematch's snapshot) except the rematch vote. `Room._spectators` is apart from the seats: a spectator
+  never keeps a room alive (`isAbandoned`), never plays nor sends emotes (the server refuses; `sendEmote` and the
+  hidden `EmoteBar` too), and leaves the list on `leave` or disconnection — the app comes back by re-sending `watch`
+  (`_watching`, `_reconnection`; no reconnection once the game is `over`). `room` carries the optional `spectators`
+  list (`SpectatorInfo`: pseudo + pastille, a new field in an existing message); the game screen's online banner shows
+  "👁 N", which opens it. App side, `OnlineState.spectating` and a null `OnlineGameLink.mySeat` (`isSpectating`,
+  `myEngineIndex` -1): every turn is observed, the radar reads from the current player, the game is never archived,
+  and the back arrow leaves without confirmation. `TENK_ROOMS_PER_MINUTE` raises the per-address room-creation limit
+  (the e2e test uses it: all its clients share one address).
 - Not supported: mixed local players in an online game; bots chosen at setup (only server bots replacing a player
   who left).
 

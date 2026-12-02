@@ -1476,4 +1476,24 @@ class AppLocalizationsFi extends AppLocalizations {
   @override
   String get acknowledgementsIntro =>
       'Suuri kiitos kaikille alkuvaiheen beta-testaajille palautteesta ja neuvoista, erityisesti:';
+
+  @override
+  String get onlineWatchPrompt => 'Haluatko katsoa käynnissä olevaa peliä?';
+
+  @override
+  String get onlineSpectatorsTitle => 'Katsojat';
+
+  @override
+  String onlineSpectatorsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count katsojaa',
+      one: '$count katsoja',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get onlineSpectatingBanner => 'Katsot tätä peliä.';
 }

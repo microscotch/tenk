@@ -992,4 +992,111 @@ void main() {
       expect(transport.channels.length, 1);
     });
   });
+
+  group('spectateur', () {
+    /// Un `join` refusé sur une partie commencée qui se regarde, puis `watch`.
+    Future<void> watching(List<GameAction> journal, {List<SpectatorInfo> spectators = const [SpectatorInfo(name: 'Zoé')]}) async {
+      await session().join('abcde', 'Zoé');
+      transport.current.serverSends(ServerMessage.error(ErrorCode.gameStarted, '', true));
+      await settle();
+      await session().watch('abcde', 'Zoé');
+      transport.current.serverSends(ServerMessage.watching(code: 'ABCDE'));
+      transport.current.serverSends(ServerMessage.snapshot(names: names, actions: journal));
+      transport.current.serverSends(ServerMessage.room(
+        code: 'ABCDE',
+        phase: RoomPhase.playing,
+        seats: const [SeatInfo(name: 'Anna', connected: true), SeatInfo(name: 'Bob', connected: true)],
+        hostSeat: 0,
+        spectators: spectators,
+      ));
+      await settle();
+    }
+
+    test('un join refusé dit si la partie se regarde', () async {
+      await session().join('abcde', 'Zoé');
+      transport.current.serverSends(ServerMessage.error(ErrorCode.gameStarted, '', true));
+      await settle();
+      expect(online().error, ErrorCode.gameStarted);
+      expect(online().errorWatchable, isTrue);
+
+      transport.current.serverSends(ServerMessage.error(ErrorCode.gameStarted));
+      await settle();
+      expect(online().errorWatchable, isFalse, reason: 'un serveur d\'avant ne le dit pas');
+    });
+
+    test('regarder : watch part au serveur, le journal ouvre la partie sans siège ni jeton', () async {
+      await watching(serverJournal());
+      final sent = transport.current.sent.single;
+      expect(sent.type, ClientMessageType.watch);
+      expect(sent.params['code'], 'ABCDE');
+      expect(sent.params['name'], 'Zoé');
+      expect(online().spectating, isTrue);
+      expect(online().mySeat, isNull);
+      expect(online().gameStarted, isTrue);
+      expect(online().spectators.single.name, 'Zoé');
+      expect(credentials.saved, isNull, reason: 'un spectateur n\'a pas de place à retrouver');
+      expect(game().isOnline, isTrue);
+      expect(game().isSpectating, isTrue);
+      final engine = container.read(gameProvider)!;
+      for (var i = 0; i < engine.players.length; i++) {
+        expect(game().isObservedTurn(i), isTrue, reason: 'aucun tour n\'est le mien');
+      }
+      expect(game().isMyOnlineTurn, isFalse);
+    });
+
+    test('les coups et les émotions du serveur arrivent ; il n\'envoie aucune émotion', () async {
+      final full = fullJournal();
+      final start = serverJournal();
+      await watching(start);
+      transport.current.serverSends(ServerMessage.action(seq: start.length, action: full[start.length]));
+      transport.current.serverSends(ServerMessage.emote(seat: 0, emote: Emote.joyful));
+      await settle();
+      expect(game().onlineActionCount, start.length + 1);
+      expect(container.read(onlineEmotesProvider).single.seat, 0, reason: 'il voit les bulles des joueurs');
+
+      session().sendEmote(Emote.joyful);
+      expect(transport.current.sent.map((m) => m.type), [ClientMessageType.watch]);
+    });
+
+    test('une partie regardée jusqu\'au bout n\'est pas archivée', () async {
+      final full = fullJournal();
+      await watching(full.sublist(0, full.length - 1));
+      transport.current.serverSends(ServerMessage.action(seq: full.length - 1, action: full.last));
+      await settle();
+      expect(container.read(gameProvider)!.gameOver, isTrue);
+      expect(await archive.list(), isEmpty);
+      expect(game().gameRecord, isNotNull, reason: 'l\'écran de fin en lit le bilan');
+    });
+
+    test('une coupure renvoie watch (pas de jeton à présenter)', () async {
+      await watching(serverJournal());
+      await transport.current.serverDrops();
+      await settle();
+      expect(transport.channels, hasLength(3));
+      expect(transport.current.lastSent!.type, ClientMessageType.watch);
+      expect(transport.current.lastSent!.params['code'], 'ABCDE');
+    });
+
+    test('partir prévient le serveur, sans confirmation à garder, et ne se reconnecte plus', () async {
+      await watching(serverJournal());
+      final channel = transport.current;
+      await session().leaveGame();
+      expect(channel.sent.last.type, ClientMessageType.leave);
+      expect(online().spectating, isFalse);
+      expect(game().isOnline, isFalse);
+      await settle();
+      expect(transport.channels, hasLength(2));
+    });
+
+    test('un salon fermé pendant que je regardais : plus de tentative', () async {
+      await watching(serverJournal());
+      await transport.current.serverDrops();
+      await settle();
+      transport.current.serverSends(ServerMessage.error(ErrorCode.roomNotFound));
+      await settle();
+      await transport.current.serverDrops();
+      await settle();
+      expect(transport.channels, hasLength(3));
+    });
+  });
 }

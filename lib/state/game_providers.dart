@@ -27,8 +27,10 @@ final gameProvider = NotifierProvider<GameNotifier, GameEngine?>(GameNotifier.ne
 /// jamais lui-même : il DEMANDE un coup, et le serveur, qui tire les dés et
 /// arbitre, le renvoie à tous.
 class OnlineGameLink {
-  /// Mon siège dans le salon (avant départage).
-  final int mySeat;
+  /// Mon siège dans le salon (avant départage) ; nul quand je ne fais que
+  /// regarder la partie (voir `spectateFeature`) : tous les tours sont alors
+  /// ceux des autres.
+  final int? mySeat;
 
   /// Le siège d'origine de chaque joueur, dans l'ordre de jeu.
   final List<int> playOrder;
@@ -52,8 +54,11 @@ class OnlineGameLink {
     this.sendSelection,
   });
 
-  /// Mon index de joueur dans le moteur.
-  int get myEngineIndex => playOrder.indexOf(mySeat);
+  /// Vrai quand je regarde la partie sans y jouer.
+  bool get isSpectating => mySeat == null;
+
+  /// Mon index de joueur dans le moteur ; -1 quand je regarde sans jouer.
+  int get myEngineIndex => mySeat == null ? -1 : playOrder.indexOf(mySeat!);
 }
 
 /// Où en est le rejeu : [turn] tours de joueur déjà joués, sur [count] que
@@ -428,18 +433,18 @@ class GameNotifier extends Notifier<GameEngine?> {
   /// d'envoyer (`snapshot`) : [names] dans l'ordre des sièges du salon,
   /// [actions] le départage puis les coups, faces comprises. L'état se
   /// reconstruit avec `replayGame`, sans seed — [mySeat] dit lequel des joueurs
-  /// est moi. Rien n'est persisté en cours de partie (le serveur la garde, pas
+  /// est moi, nul pour un spectateur (qui ne joue ni n'archive rien). Rien n'est persisté en cours de partie (le serveur la garde, pas
   /// `in-progress/`) ; une partie finie est archivée (voir [_archiveOnline]),
   /// y compris quand c'est ce journal-ci qui en apporte la fin (reconnexion).
   void startOnlineGame({
     required List<String> names,
     required List<GameAction> actions,
-    required int mySeat,
+    required int? mySeat,
     required void Function(GameActionType intent, Map<String, dynamic> params) sendIntent,
     String? myProfileId,
     void Function(int declineFivesCount)? sendSelection,
   }) {
-    final original = GameSetup(playerNames: names, playerIds: {mySeat: ?myProfileId});
+    final original = GameSetup(playerNames: names, playerIds: {if (mySeat != null && myProfileId != null) mySeat: myProfileId});
     final replay = replayGame(original, 0, actions);
     final engine = replay.engine;
     if (engine == null) throw StateError('le serveur n\'a pas envoyé de partie commencée');
@@ -468,6 +473,9 @@ class GameNotifier extends Notifier<GameEngine?> {
     state = engine;
     if (engine.gameOver) _archiveOnline();
   }
+
+  /// Vrai quand la partie en ligne de l'écran se regarde sans y jouer.
+  bool get isSpectating => _online?.isSpectating ?? false;
 
   /// Les joueurs (index du moteur) d'une partie en ligne repris par un bot du
   /// serveur après leur départ (voir `seatBotsFeature`). À part de
@@ -765,6 +773,8 @@ class GameNotifier extends Notifier<GameEngine?> {
   /// deux fois (sur son dernier coup, puis depuis un journal renvoyé par le
   /// serveur), elle réécrit le même fichier (voir [SavedGame.online]).
   void _archiveOnline() {
+    // Une partie seulement regardée n'est pas la mienne : ni archive, ni statistiques.
+    if (_online?.isSpectating ?? false) return;
     final record = gameRecord!;
     _persistChain = _persistChain.then((_) async {
       await ref.read(archivedGameSaveStoreProvider).write(record);

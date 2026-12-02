@@ -106,6 +106,7 @@ class RoomManager {
       case ClientMessageType.create:
       case ClientMessageType.join:
       case ClientMessageType.rejoin:
+      case ClientMessageType.watch:
         // Ce que ce client sait recevoir, pour toute la connexion.
         session.features = message.features.toSet();
       default:
@@ -117,6 +118,8 @@ class RoomManager {
         _join(session, message.params['code'] as String, message.params['name'] as String, message.avatar);
       case ClientMessageType.rejoin:
         _rejoin(session, message.params['token'] as String);
+      case ClientMessageType.watch:
+        _watch(session, message.params['code'] as String, message.params['name'] as String, message.avatar);
       case ClientMessageType.reorder:
       case ClientMessageType.start:
       case ClientMessageType.leave:
@@ -156,6 +159,19 @@ class RoomManager {
     if (room == null) return _failed(session, ErrorCode.roomNotFound);
     try {
       _register(room, room.join(name, session, avatar: avatar).token);
+    } on RoomRejected catch (e) {
+      // Une partie commencée qui se regarde : le client qui sait le faire peut y
+      // entrer en spectateur (voir `spectateFeature`).
+      final watchable = e.code == ErrorCode.gameStarted && session.wantsSpectate && room.watchable;
+      session.connection.send(ServerMessage.error(e.code, '', watchable));
+    }
+  }
+
+  void _watch(Session session, String code, String name, AvatarLook? avatar) {
+    final room = _rooms[code];
+    if (room == null) return _failed(session, ErrorCode.roomNotFound);
+    try {
+      room.watch(name, session, avatar: avatar);
     } on RoomRejected catch (e) {
       session.connection.send(ServerMessage.error(e.code));
     }

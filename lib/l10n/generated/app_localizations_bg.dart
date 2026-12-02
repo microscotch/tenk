@@ -1473,4 +1473,24 @@ class AppLocalizationsBg extends AppLocalizations {
   @override
   String get acknowledgementsIntro =>
       'Голямо благодаря на всички бета тестери от първия час за забележките и съветите им, и по-специално на:';
+
+  @override
+  String get onlineWatchPrompt => 'Искаш ли да гледаш текущата игра?';
+
+  @override
+  String get onlineSpectatorsTitle => 'Зрители';
+
+  @override
+  String onlineSpectatorsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count зрители',
+      one: '$count зрител',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get onlineSpectatingBanner => 'Гледаш тази игра.';
 }

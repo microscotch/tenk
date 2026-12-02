@@ -468,5 +468,10 @@
   "acknowledgementsButton": "Takk til",
   "creditsButton": "Medvirkende",
 
-  "acknowledgementsIntro": "En stor takk til alle betatesterne fra første stund for tilbakemeldinger og råd, spesielt:"
+  "acknowledgementsIntro": "En stor takk til alle betatesterne fra første stund for tilbakemeldinger og råd, spesielt:",
+
+  "onlineWatchPrompt": "Vil du se på spillet som pågår?",
+  "onlineSpectatorsTitle": "Tilskuere",
+  "onlineSpectatorsCount": "{count, plural, one{{count} tilskuer} other{{count} tilskuere}}",
+  "onlineSpectatingBanner": "Du ser på dette spillet."
 }

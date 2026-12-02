@@ -168,6 +168,97 @@ void main() {
       expect(find.text('Aucun salon avec ce code.'), findsOneWidget);
     });
 
+    /// Rejoindre le salon ABCDE, dont le serveur répond que la partie a commencé.
+    Future<void> joinStartedGame(WidgetTester tester, {required bool watchable}) async {
+      await tester.enterText(find.widgetWithText(TextField, 'Code du salon'), 'abcde');
+      await tester.pump();
+      await tester.tap(find.text('Rejoindre'));
+      await tester.pumpAndSettle();
+      transport.current.serverSends(ServerMessage.error(ErrorCode.gameStarted, '', watchable));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('une partie commencée qui se regarde : une popup le propose, Annuler ne fait rien', (tester) async {
+      await pump(tester, const OnlineEntryScreen());
+      await joinStartedGame(tester, watchable: true);
+
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.widgetWithText(AlertDialog, 'Cette partie a déjà commencé.'), findsOneWidget);
+      expect(find.text('Voulez-vous regarder la partie en cours ?'), findsOneWidget);
+
+      await tester.tap(find.text('Annuler'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(transport.current.lastSent!.type, ClientMessageType.join);
+    });
+
+    testWidgets('face à un serveur d\'avant, la partie commencée reste un simple message', (tester) async {
+      await pump(tester, const OnlineEntryScreen());
+      await joinStartedGame(tester, watchable: false);
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Cette partie a déjà commencé.'), findsOneWidget);
+    });
+
+    testWidgets('Valider regarde la partie : sans commandes, ni émotions, avec les spectateurs', (tester) async {
+      await pump(tester, const OnlineEntryScreen());
+      await joinStartedGame(tester, watchable: true);
+      await tester.tap(find.text('Valider'));
+      await tester.pumpAndSettle();
+      // Fermer la connexion du join refusé passe par des futures que le temps simulé
+      // du test ne fait pas avancer : on laisse le vrai temps s'écouler.
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pumpAndSettle();
+
+      final watch = transport.current.lastSent!;
+      expect(watch.type, ClientMessageType.watch);
+      expect(watch.params['code'], 'ABCDE');
+      expect(watch.params['name'], 'Anna');
+
+      transport.current.serverSends(ServerMessage.watching(code: 'ABCDE'));
+      transport.current.serverSends(ServerMessage.snapshot(names: const ['Bob', 'Carl'], actions: _startedJournal()));
+      transport.current.serverSends(ServerMessage.room(
+        code: 'ABCDE',
+        phase: RoomPhase.playing,
+        seats: const [SeatInfo(name: 'Bob', connected: true), SeatInfo(name: 'Carl', connected: true)],
+        hostSeat: 0,
+        begun: true,
+        spectators: const [SpectatorInfo(name: 'Anna'), SpectatorInfo(name: 'Zoé', color: 'blue', animal: 'cat')],
+      ));
+      // La partie déjà lancée : le tirage passe droit au jeu, dont les dés s'animent
+      // sans fin (pas de pumpAndSettle).
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(find.byType(GameScreen), findsOneWidget);
+      expect(find.text('Vous regardez cette partie.'), findsOneWidget);
+      expect(find.byType(EmoteBar), findsNothing);
+      expect(find.byTooltip('2 spectateurs'), findsOneWidget);
+      expect(rollDie, findsNothing);
+      expect(observedDie, findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('spectators-count')));
+      await tester.pump(const Duration(milliseconds: 400));
+      final dialog = find.byType(AlertDialog);
+      expect(find.descendant(of: dialog, matching: find.text('Spectateurs')), findsOneWidget);
+      expect(find.descendant(of: dialog, matching: find.text('Zoé')), findsOneWidget);
+      expect(find.descendant(of: dialog, matching: find.byType(PlayerAvatarWidget)), findsNWidgets(2));
+      await tester.tap(find.text('Fermer'));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      // Partir : pas de confirmation (aucune place à garder), le serveur est prévenu.
+      final channel = transport.current;
+      await tester.tap(find.byType(BackButton));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(AlertDialog), findsNothing);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(channel.sent.last.type, ClientMessageType.leave);
+      expect(container.read(onlineSessionProvider).spectating, isFalse);
+      await tester.pumpAndSettle();
+      expect(find.byType(GameScreen), findsNothing);
+    });
+
     testWidgets('un serveur injoignable le dit', (tester) async {
       transport.unreachable = true;
       await pump(tester, const OnlineEntryScreen());

@@ -41,6 +41,8 @@ Future<void> main() async {
     config: ServerConfig(
       botActionDelay: millis('TENK_BOT_DELAY_MS') ?? defaults.botActionDelay,
       rematchWindow: millis('TENK_REMATCH_WINDOW_MS') ?? defaults.rematchWindow,
+      // Pour le test de bout en bout, qui crée plus de salons par minute qu'un joueur.
+      roomsCreatedPerMinute: int.tryParse(Platform.environment['TENK_ROOMS_PER_MINUTE'] ?? '') ?? defaults.roomsCreatedPerMinute,
     ),
   );
   final server = await shelf_io.serve(

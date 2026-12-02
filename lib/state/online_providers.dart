@@ -14,7 +14,7 @@ import 'online_transport.dart';
 import 'player_providers.dart';
 import 'settings_providers.dart';
 
-export '../game/online/protocol.dart' show ErrorCode, RoomPhase, SeatInfo, Emote, emoteCooldown, emotesFor;
+export '../game/online/protocol.dart' show ErrorCode, RoomPhase, SeatInfo, SpectatorInfo, Emote, emoteCooldown, emotesFor;
 
 /// L'adresse du serveur des parties en ligne. Celle de production par défaut
 /// (chiffrée : le TLS se termine sur le reverse proxy du serveur) ; pour jouer
@@ -92,6 +92,17 @@ class OnlineState {
   /// Le vote de revanche en cours, s'il y en a un.
   final RematchView? rematch;
 
+  /// Vrai quand je regarde la partie sans y jouer (voir `spectateFeature`) : pas
+  /// de siège ([mySeat] reste nul), pas de jeton.
+  final bool spectating;
+
+  /// Qui regarde la partie (moi compris quand je la regarde).
+  final List<SpectatorInfo> spectators;
+
+  /// Vrai quand la dernière [error] est un `join` refusé sur une partie commencée
+  /// qui se regarde : l'écran propose alors de la regarder.
+  final bool errorWatchable;
+
   /// Change à chaque nouvelle partie dans le même salon (une revanche) : l'écran
   /// de fin s'y reconnaît pour ouvrir la nouvelle partie.
   final int gameSerial;
@@ -113,6 +124,9 @@ class OnlineState {
     this.begun = false,
     this.rematch,
     this.gameSerial = 0,
+    this.spectating = false,
+    this.spectators = const [],
+    this.errorWatchable = false,
   });
 
   bool get inRoom => roomCode != null;
@@ -145,6 +159,9 @@ class OnlineState {
     RematchView? rematch,
     bool clearRematch = false,
     int? gameSerial,
+    bool? spectating,
+    List<SpectatorInfo>? spectators,
+    bool? errorWatchable,
   }) {
     return OnlineState(
       status: status ?? this.status,
@@ -163,6 +180,9 @@ class OnlineState {
       begun: begun ?? this.begun,
       rematch: clearRematch ? null : (rematch ?? this.rematch),
       gameSerial: gameSerial ?? this.gameSerial,
+      spectating: spectating ?? this.spectating,
+      spectators: spectators ?? this.spectators,
+      errorWatchable: errorWatchable ?? this.errorWatchable,
     );
   }
 }
@@ -284,6 +304,10 @@ class OnlineSession extends Notifier<OnlineState> {
   /// d'un simple renvoi de la partie en cours.
   GameAction? _startedWith;
   OnlineCredentials? _credentials;
+
+  /// La partie que je regarde (voir [watch]) : de quoi la retrouver après une
+  /// coupure, un spectateur n'ayant pas de jeton.
+  ({String url, String code, String name})? _watching;
   var _attempt = 0;
 
   /// Vrai quand la fermeture vient de nous (quitter le salon, changer de
@@ -329,6 +353,7 @@ class OnlineSession extends Notifier<OnlineState> {
   /// Crée un salon et y entre.
   Future<void> create(String name) {
     _joinIfBadToken = null;
+    _watching = null;
     return _open(ClientMessage.create(name: name, avatar: _myAvatar));
   }
 
@@ -339,6 +364,7 @@ class OnlineSession extends Notifier<OnlineState> {
   /// vaut plus rien (salon expiré, place libérée), on entre normalement.
   Future<void> join(String code, String name) async {
     final normalized = code.trim().toUpperCase();
+    _watching = null;
     final saved = await ref.read(onlineCredentialsStoreProvider).load();
     if (!ref.mounted) return;
     if (saved != null && saved.code == normalized && saved.url == ref.read(onlineServerUrlProvider)) {
@@ -349,6 +375,34 @@ class OnlineSession extends Notifier<OnlineState> {
     }
     _joinIfBadToken = null;
     return _open(ClientMessage.join(code: normalized, name: name, avatar: _myAvatar));
+  }
+
+  /// Regarde la partie déjà commencée du salon [code], sans y jouer (voir
+  /// `spectateFeature`) : proposé après un `join` refusé qui la disait regardable.
+  Future<void> watch(String code, String name) {
+    final normalized = code.trim().toUpperCase();
+    _joinIfBadToken = null;
+    _credentials = null;
+    // Je l'ai demandé : le journal qui arrive peut remplacer une partie locale restée en mémoire.
+    _takeover = true;
+    final url = ref.read(onlineServerUrlProvider);
+    _watching = (url: url, code: normalized, name: name);
+    return _open(ClientMessage.watch(code: normalized, name: name, avatar: _myAvatar), url: url);
+  }
+
+  /// Le message qui retrouve ma place après une coupure : `rejoin` avec mon jeton,
+  /// ou `watch` quand je ne fais que regarder ; nul quand il n'y a rien à retrouver.
+  ({ClientMessage message, String url})? get _reconnection {
+    final credentials = _credentials;
+    if (credentials != null) return (message: ClientMessage.rejoin(token: credentials.token), url: credentials.url);
+    final watching = _watching;
+    if (watching != null) {
+      return (
+        message: ClientMessage.watch(code: watching.code, name: watching.name, avatar: _myAvatar),
+        url: watching.url,
+      );
+    }
+    return null;
   }
 
   /// Un « rejoindre » tenté avec mon jeton gardé (voir [join]) : de quoi entrer
@@ -386,7 +440,8 @@ class OnlineSession extends Notifier<OnlineState> {
   /// le serveur la relaie, comme chez eux). Sans effet si le serveur ne relaie
   /// pas les émotions.
   void sendEmote(Emote emote, {String? phrase}) {
-    if (!state.emotesEnabled) return;
+    // Un spectateur voit les bulles des joueurs, sans en envoyer.
+    if (!state.emotesEnabled || state.spectating) return;
     // Dans le salon : seulement si le serveur le relaie (un serveur d'avant l'ignorerait en silence).
     if (!state.gameStarted && !state.lobbyEmotesEnabled) return;
     _send(ClientMessage.emote(emote, phrase: phrase));
@@ -418,7 +473,8 @@ class OnlineSession extends Notifier<OnlineState> {
   /// [seatBotsFeature]) — la partie continue sans moi —, en gardant sa place
   /// sinon (voir [disconnect]) : la partie m'attendrait, il faut pouvoir y
   /// revenir.
-  Future<void> leaveGame() => state.seatBotsEnabled ? leave() : disconnect();
+  /// Un spectateur, lui, s'en va tout court.
+  Future<void> leaveGame() => state.seatBotsEnabled || state.spectating ? leave() : disconnect();
 
   /// Quitte le salon pour de bon : le siège est libéré (en partie, repris par
   /// un bot du serveur, ou laissé vide par un serveur d'avant) et le jeton
@@ -428,6 +484,7 @@ class OnlineSession extends Notifier<OnlineState> {
   Future<void> leave({bool tellServer = true}) async {
     if (tellServer) _send(ClientMessage.leave());
     _credentials = null;
+    _watching = null;
     // Une reconnexion déjà armée rouvrirait la partie qu'on quitte, avec le jeton
     // d'avant (le serveur a encore le siège quand la coupure a empêché le `leave`).
     _reconnectTimer?.cancel();
@@ -463,6 +520,7 @@ class OnlineSession extends Notifier<OnlineState> {
   /// retrouve depuis l'écran d'entrée.
   Future<void> disconnect() async {
     _reconnectTimer?.cancel();
+    _watching = null;
     await _close();
     if (_game.isOnline) _game.endOnlineGame();
     _startedWith = null;
@@ -475,7 +533,7 @@ class OnlineSession extends Notifier<OnlineState> {
   /// en ligne y est déjà.
   Future<bool> reopenGame() async {
     if (_game.isOnline) return true;
-    if (_credentials == null) return false;
+    if (_reconnection == null) return false;
     _takeover = true;
     final done = _reopening = Completer<bool>();
     _resync();
@@ -494,10 +552,10 @@ class OnlineSession extends Notifier<OnlineState> {
   void appResumed() {
     if (!_inBackground) return;
     _inBackground = false;
-    final credentials = _credentials;
-    if (_channel != null || _closingOnPurpose || credentials == null || _finishedForGood) return;
+    final reconnection = _reconnection;
+    if (_channel != null || _closingOnPurpose || reconnection == null || _finishedForGood) return;
     _attempt = 0;
-    unawaited(_open(ClientMessage.rejoin(token: credentials.token), url: credentials.url, automatic: true));
+    unawaited(_open(reconnection.message, url: reconnection.url, automatic: true));
   }
 
   /// Ouvre la connexion et envoie [first]. [automatic] : une reconnexion que le
@@ -555,6 +613,8 @@ class OnlineSession extends Notifier<OnlineState> {
           _onRematch(message);
         case ServerMessageType.joined:
           _onJoined(message);
+        case ServerMessageType.watching:
+          _onWatching(message);
         case ServerMessageType.room:
           // Partie finie : rien à retrouver, le jeton ne sert plus — sauf quand
           // une revanche peut encore s'y jouer : il faut alors pouvoir revenir
@@ -570,6 +630,7 @@ class OnlineSession extends Notifier<OnlineState> {
             seats: seats,
             hostSeat: message.hostSeat,
             begun: message.begun,
+            spectators: message.spectators,
           );
           if (_game.isOnline) _game.setOnlineBotSeats({for (var i = 0; i < seats.length; i++) if (seats[i].bot) i});
         case ServerMessageType.snapshot:
@@ -577,7 +638,7 @@ class OnlineSession extends Notifier<OnlineState> {
         case ServerMessageType.action:
           _onAction(message);
         case ServerMessageType.error:
-          _onError(message.errorCode);
+          _onError(message.errorCode, watchable: message.watchable);
         case ServerMessageType.selection:
           _onSelection(message);
         case ServerMessageType.emote:
@@ -593,15 +654,28 @@ class OnlineSession extends Notifier<OnlineState> {
     _joinIfBadToken = null;
     final credentials = OnlineCredentials(url: _pendingUrl ?? ref.read(onlineServerUrlProvider), code: message.roomCode, token: message.token);
     _credentials = credentials;
+    _watching = null;
     _serverFeatures = message.features;
     state = state.copyWith(emotesEnabled: _serverFeatures.contains(emotesFeature), serverFeatures: _serverFeatures);
     unawaited(ref.read(onlineCredentialsStoreProvider).save(credentials));
     state = state.copyWith(roomCode: message.roomCode, mySeat: message.seat);
   }
 
+  /// Me voilà spectateur (réponse à [watch]) : ni siège ni jeton à garder.
+  void _onWatching(ServerMessage message) {
+    _attempt = 0;
+    _serverFeatures = message.features;
+    state = state.copyWith(
+      roomCode: message.roomCode,
+      spectating: true,
+      emotesEnabled: _serverFeatures.contains(emotesFeature),
+      serverFeatures: _serverFeatures,
+    );
+  }
+
   void _onSnapshot(ServerMessage message) {
     final seat = state.mySeat;
-    if (seat == null) return;
+    if (seat == null && !state.spectating) return;
     // Une partie locale est en cours : le journal du serveur ne la remplace pas
     // de lui-même. Il le peut si le joueur attendait dans le salon (le départ
     // arrive alors que le salon est encore au repos), s'il l'a demandé, ou si
@@ -723,10 +797,14 @@ class OnlineSession extends Notifier<OnlineState> {
   }
 
   /// Vrai quand le salon n'a plus rien à offrir après une coupure : une partie
-  /// finie, sans revanche possible.
-  bool get _finishedForGood => state.phase == RoomPhase.over && !state.rematchEnabled;
+  /// finie, sans revanche possible — ou, pour un spectateur, une partie finie tout
+  /// court (le salon se ferme sans lui quand personne ne rejoue).
+  bool get _finishedForGood => state.phase == RoomPhase.over && (!state.rematchEnabled || state.spectating);
 
-  void _onError(ErrorCode code) {
+  void _onError(ErrorCode code, {bool watchable = false}) {
+    // Le salon que je regardais ne se regarde plus (fini, fermé, complet) : plus
+    // rien à retrouver.
+    if (state.spectating && code != ErrorCode.rateLimited) _watching = null;
     if (code == ErrorCode.badToken) {
       _credentials = null;
       unawaited(ref.read(onlineCredentialsStoreProvider).clear());
@@ -739,24 +817,25 @@ class OnlineSession extends Notifier<OnlineState> {
         return;
       }
     }
-    _fail(code);
+    _fail(code, watchable: watchable);
   }
 
-  void _fail(ErrorCode code, {bool unreachable = false}) {
+  void _fail(ErrorCode code, {bool unreachable = false, bool watchable = false}) {
     state = state.copyWith(
       status: unreachable ? OnlineStatus.offline : null,
       error: code,
       errorSerial: state.errorSerial + 1,
       unreachable: unreachable,
+      errorWatchable: watchable,
     );
   }
 
   /// Repart du journal complet du serveur : on rouvre la connexion avec le
   /// jeton, ce qui provoque l'envoi d'un nouveau `snapshot`.
   void _resync() {
-    final credentials = _credentials;
-    if (credentials == null) return;
-    unawaited(_open(ClientMessage.rejoin(token: credentials.token), url: credentials.url, automatic: true));
+    final reconnection = _reconnection;
+    if (reconnection == null) return;
+    unawaited(_open(reconnection.message, url: reconnection.url, automatic: true));
   }
 
   void _onClosed(OnlineChannel channel) {
@@ -772,15 +851,14 @@ class OnlineSession extends Notifier<OnlineState> {
   }
 
   void _scheduleReconnect() {
-    final credentials = _credentials;
-    if (credentials == null || _finishedForGood || _inBackground) return;
+    if (_reconnection == null || _finishedForGood || _inBackground) return;
     _reconnectTimer?.cancel();
     final delay = ref.read(onlineReconnectDelayProvider)(_attempt++);
     _reconnectTimer = Timer(delay, () {
       // Le jeton lu maintenant, pas celui d'il y a un instant : un `leave` entre-temps l'a oublié.
-      final current = _credentials;
+      final current = _reconnection;
       if (current == null) return;
-      unawaited(_open(ClientMessage.rejoin(token: current.token), url: current.url, automatic: true));
+      unawaited(_open(current.message, url: current.url, automatic: true));
     });
   }
 

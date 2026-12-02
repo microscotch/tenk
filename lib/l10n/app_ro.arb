@@ -468,5 +468,10 @@
   "acknowledgementsButton": "Mulțumiri",
   "creditsButton": "Credite",
 
-  "acknowledgementsIntro": "Un mare mulțumesc tuturor beta testerilor din prima oră pentru observațiile și sfaturile lor, în special:"
+  "acknowledgementsIntro": "Un mare mulțumesc tuturor beta testerilor din prima oră pentru observațiile și sfaturile lor, în special:",
+
+  "onlineWatchPrompt": "Vrei să urmărești jocul în desfășurare?",
+  "onlineSpectatorsTitle": "Spectatori",
+  "onlineSpectatorsCount": "{count, plural, one{{count} spectator} few{{count} spectatori} other{{count} de spectatori}}",
+  "onlineSpectatingBanner": "Urmărești acest joc."
 }
