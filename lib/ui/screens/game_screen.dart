@@ -2339,7 +2339,8 @@ class _GameScreenState extends ConsumerState<GameScreen>
   /// Le joueur depuis lequel le radar et les grilles se lisent : le joueur
   /// courant en partie locale (l'appareil passe de main en main), moi en ligne
   /// — chacun est devant son téléphone, le tour des autres ne change pas ce
-  /// qu'il lit.
+  /// qu'il lit —, de nouveau le joueur courant pour un spectateur, qui n'a pas
+  /// de siège.
   int _referenceIndex(GameEngine engine) {
     final mine = ref.read(gameProvider.notifier).onlineLink?.myEngineIndex;
     return mine != null && mine >= 0 && mine < engine.players.length ? mine : engine.currentPlayerIndex;

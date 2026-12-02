@@ -483,6 +483,9 @@ class OnlineSession extends Notifier<OnlineState> {
   /// salon (revanche refusée ou abandonnée).
   Future<void> leave({bool tellServer = true}) async {
     if (tellServer) _send(ClientMessage.leave());
+    // Un spectateur n'a pas de jeton : celui qui reste rangé est celui d'une autre
+    // partie, mise en pause, qu'il ne faut pas perdre en partant d'ici.
+    final spectator = state.spectating || _watching != null;
     _credentials = null;
     _watching = null;
     // Une reconnexion déjà armée rouvrirait la partie qu'on quitte, avec le jeton
@@ -493,7 +496,7 @@ class OnlineSession extends Notifier<OnlineState> {
     // fermée. Il attend en revanche l'effacement du jeton : sa remise à zéro
     // fait relire [onlineSavedGameProvider], qui reproposerait sinon la place.
     final closing = _close();
-    await ref.read(onlineCredentialsStoreProvider).clear();
+    if (!spectator) await ref.read(onlineCredentialsStoreProvider).clear();
     // Seulement la partie en ligne : une partie locale n'est pas la nôtre.
     if (_game.isOnline) _game.endOnlineGame();
     ref.read(onlineEmotesProvider.notifier).clear();
@@ -618,8 +621,9 @@ class OnlineSession extends Notifier<OnlineState> {
         case ServerMessageType.room:
           // Partie finie : rien à retrouver, le jeton ne sert plus — sauf quand
           // une revanche peut encore s'y jouer : il faut alors pouvoir revenir
-          // dans le salon après une coupure.
-          if (message.phase == RoomPhase.over && !state.rematchEnabled) {
+          // dans le salon après une coupure. Un spectateur n'a pas de jeton : celui
+          // qui est rangé est celui d'une autre partie, mise en pause.
+          if (message.phase == RoomPhase.over && !state.rematchEnabled && !state.spectating) {
             _credentials = null;
             unawaited(ref.read(onlineCredentialsStoreProvider).clear());
           }
@@ -802,9 +806,13 @@ class OnlineSession extends Notifier<OnlineState> {
   bool get _finishedForGood => state.phase == RoomPhase.over && (!state.rematchEnabled || state.spectating);
 
   void _onError(ErrorCode code, {bool watchable = false}) {
-    // Le salon que je regardais ne se regarde plus (fini, fermé, complet) : plus
-    // rien à retrouver.
-    if (state.spectating && code != ErrorCode.rateLimited) _watching = null;
+    // Le salon que je regardais (ou demandais à regarder : un premier `watch`
+    // refusé) ne se regarde plus (fini, fermé, complet) : plus rien à retrouver.
+    if (_watching != null && code != ErrorCode.rateLimited) {
+      _watching = null;
+      // Ni partie à reprendre : un journal qui arriverait plus tard ne remplace pas une partie locale.
+      _takeover = false;
+    }
     if (code == ErrorCode.badToken) {
       _credentials = null;
       unawaited(ref.read(onlineCredentialsStoreProvider).clear());

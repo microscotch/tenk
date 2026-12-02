@@ -1088,6 +1088,42 @@ void main() {
       expect(transport.channels, hasLength(2));
     });
 
+    test('regarder puis partir, ou regarder jusqu\'au bout, garde le jeton d\'une partie mise en pause', () async {
+      const paused = OnlineCredentials(url: 'ws://test/ws', code: 'ZZZZZ', token: token);
+      credentials.saved = paused;
+      await session().join('abcde', 'Zoé');
+      transport.current.serverSends(ServerMessage.error(ErrorCode.gameStarted, '', true));
+      await settle();
+      await session().watch('abcde', 'Zoé');
+      // Un serveur sans revanche : la fin de partie est celle où un joueur oublie son jeton.
+      transport.current.serverSends(ServerMessage.watching(code: 'ABCDE', features: const [emotesFeature]));
+      transport.current.serverSends(ServerMessage.snapshot(names: names, actions: serverJournal()));
+      await settle();
+      transport.current.serverSends(ServerMessage.room(
+        code: 'ABCDE',
+        phase: RoomPhase.over,
+        seats: const [SeatInfo(name: 'Anna', connected: true), SeatInfo(name: 'Bob', connected: true)],
+        hostSeat: 0,
+      ));
+      await settle();
+      expect(credentials.saved, paused, reason: 'la fin de la partie regardée ne touche pas à ma place ailleurs');
+      await session().leave();
+      expect(credentials.saved, paused, reason: 'un spectateur n\'a pas de jeton à effacer');
+    });
+
+    test('un premier watch refusé (complet entre-temps) : pas de reconnexion en boucle', () async {
+      await session().join('abcde', 'Zoé');
+      transport.current.serverSends(ServerMessage.error(ErrorCode.gameStarted, '', true));
+      await settle();
+      await session().watch('abcde', 'Zoé');
+      transport.current.serverSends(ServerMessage.error(ErrorCode.roomFull));
+      await settle();
+      expect(online().spectating, isFalse);
+      await transport.current.serverDrops();
+      await settle();
+      expect(transport.channels, hasLength(2), reason: 'rien à retrouver : le watch a été refusé');
+    });
+
     test('un salon fermé pendant que je regardais : plus de tentative', () async {
       await watching(serverJournal());
       await transport.current.serverDrops();

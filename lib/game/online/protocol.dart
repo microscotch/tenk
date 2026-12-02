@@ -483,12 +483,22 @@ class ServerMessage {
   bool get watchable => params['watchable'] == true;
 
   /// Les spectateurs du salon (`room`, voir [spectateFeature]) ; aucun pour un
-  /// serveur d'avant.
+  /// serveur d'avant. Lu avec indulgence, comme tout champ facultatif : une entrée
+  /// illisible est sautée et la liste coupée à [maxSpectators] — jamais d'erreur,
+  /// qui ferait redemander en boucle le même `room` (un serveur plus récent peut
+  /// en accepter davantage, ou des pseudos plus longs).
   List<SpectatorInfo> get spectators {
     final raw = params['spectators'];
-    if (raw == null) return const [];
-    if (raw is! List || raw.length > maxSpectators) throw const FormatException('spectators: liste attendue');
-    return [for (final s in raw) SpectatorInfo.fromJson(s)];
+    if (raw is! List) return const [];
+    return [for (final s in raw.take(maxSpectators)) ?_spectatorOrNull(s)];
+  }
+
+  static SpectatorInfo? _spectatorOrNull(Object? json) {
+    try {
+      return SpectatorInfo.fromJson(json);
+    } on FormatException {
+      return null;
+    }
   }
 
   /// L'étape d'une revanche (`rematch`).

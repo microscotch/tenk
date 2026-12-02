@@ -54,10 +54,12 @@ class _OnlineEntryScreenState extends ConsumerState<OnlineEntryScreen> {
   }
 
   /// Mon pseudo en ligne : le nom affiché de mon profil, s'il est utilisable.
-  String? get _onlineName {
-    final name = ref.watch(myProfileProvider)?.displayName;
-    return name != null && isValidOnlineName(name) ? name.trim() : null;
-  }
+  String? get _onlineName => _usableOnlineName(ref.watch(myProfileProvider)?.displayName);
+
+  /// [_onlineName], lu hors d'un `build`.
+  String? get _onlineNameNow => _usableOnlineName(ref.read(myProfileProvider)?.displayName);
+
+  static String? _usableOnlineName(String? name) => name != null && isValidOnlineName(name) ? name.trim() : null;
 
   Future<void> _editProfile() async {
     final me = ref.read(myProfileProvider);
@@ -99,12 +101,6 @@ class _OnlineEntryScreenState extends ConsumerState<OnlineEntryScreen> {
     final name = _onlineNameNow;
     if (watch != true || !mounted || name == null) return;
     await ref.read(onlineSessionProvider.notifier).watch(code, name);
-  }
-
-  /// [_onlineName], lu hors d'un `build`.
-  String? get _onlineNameNow {
-    final name = ref.read(myProfileProvider)?.displayName;
-    return name != null && isValidOnlineName(name) ? name.trim() : null;
   }
 
   Future<void> _confirmLeave() async {

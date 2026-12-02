@@ -279,6 +279,24 @@ void main() {
       expect(ServerMessage.room(code: 'AB3CD', phase: RoomPhase.playing, seats: const [], hostSeat: 0).params.containsKey('begun'), isFalse);
     });
 
+    test('`room` lit ses spectateurs avec indulgence : jamais d\'erreur sur ce champ facultatif', () {
+      const zoe = SpectatorInfo(name: 'Zoé', color: 'rose', animal: 'cat');
+      final room = ServerMessage.room(code: 'AB3CD', phase: RoomPhase.playing, seats: const [], hostSeat: 0, spectators: const [zoe]);
+      expect(serverRoundTrip(room).spectators, [zoe]);
+      expect(ServerMessage.room(code: 'AB3CD', phase: RoomPhase.playing, seats: const [], hostSeat: 0).spectators, isEmpty);
+
+      ServerMessage withSpectators(Object? spectators) => ServerMessage.fromJson({
+            'v': onlineProtocolVersion,
+            'type': 'room',
+            'params': {'code': 'AB3CD', 'phase': 'playing', 'seats': [], 'hostSeat': 0, 'spectators': spectators},
+          });
+      expect(withSpectators('?').spectators, isEmpty);
+      expect(withSpectators([{'name': ''}, 42, {'name': 'Zoé'}]).spectators.map((s) => s.name), ['Zoé'],
+          reason: 'une entrée illisible est sautée');
+      expect(withSpectators([for (var i = 0; i < maxSpectators + 3; i++) {'name': 'S$i'}]).spectators, hasLength(maxSpectators),
+          reason: 'un serveur plus récent peut en accepter davantage');
+    });
+
     test('`begin` et `rematch` côté client', () {
       expect(roundTrip(ClientMessage.begin()).type, ClientMessageType.begin);
       expect(roundTrip(ClientMessage.rematch(RematchAnswer.refuse)).rematchAnswer, RematchAnswer.refuse);
