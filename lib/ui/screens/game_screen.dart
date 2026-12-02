@@ -3213,11 +3213,9 @@ class _GameScreenState extends ConsumerState<GameScreen>
               if (parts[i].isNotEmpty) TextSpan(text: parts[i]),
             ],
           ]);
-    return ActionDie(
+    return ActionDie.uniform(
       kind: ActionDieKind.observed,
-      top: mark,
-      left: mark,
-      right: mark,
+      mark: mark,
       color: _observedDieColor,
       ink: Colors.white,
       size: _actionDieSize,
