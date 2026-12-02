@@ -2246,6 +2246,24 @@ abstract class AppLocalizations {
   /// **'Mais quel est ce choix étrange ?'**
   String get emotePhraseStrangeChoice;
 
+  /// Phrase de l'émotion songeur : beaucoup d'efforts (ou de lancers) pour un bien maigre résultat.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout ça pour ça !'**
+  String get emotePhraseAllThatForThis;
+
+  /// Phrase de l'émotion songeur : le joueur qui a la main tarde à jouer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Y a quelqu\'un ?'**
+  String get emotePhraseAnyoneThere;
+
+  /// Phrase de l'émotion songeur : la partie traîne en longueur.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette partie est interminable...'**
+  String get emotePhraseEndlessGame;
+
   /// Phrase de l'émotion mort de rire : l'autre ne marque qu'avec des 5.
   ///
   /// In fr, this message translates to:

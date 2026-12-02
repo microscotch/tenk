@@ -1044,6 +1044,12 @@
 
   "emotePhraseStrangeChoice": "Mais quel est ce choix étrange ?",
   "@emotePhraseStrangeChoice": {"description": "Phrase de l'émotion songeur : on ne comprend pas le coup que l'autre vient de jouer."},
+  "emotePhraseAllThatForThis": "Tout ça pour ça !",
+  "@emotePhraseAllThatForThis": {"description": "Phrase de l'émotion songeur : beaucoup d'efforts (ou de lancers) pour un bien maigre résultat."},
+  "emotePhraseAnyoneThere": "Y a quelqu'un ?",
+  "@emotePhraseAnyoneThere": {"description": "Phrase de l'émotion songeur : le joueur qui a la main tarde à jouer."},
+  "emotePhraseEndlessGame": "Cette partie est interminable...",
+  "@emotePhraseEndlessGame": {"description": "Phrase de l'émotion songeur : la partie traîne en longueur."},
 
   "emotePhraseAllByFives": "Tout par les cinq !",
   "@emotePhraseAllByFives": {"description": "Phrase de l'émotion mort de rire : l'autre ne marque qu'avec des 5."},

@@ -1280,6 +1280,15 @@ class AppLocalizationsSv extends AppLocalizations {
   String get emotePhraseStrangeChoice => 'Vad är det här för konstigt val?';
 
   @override
+  String get emotePhraseAllThatForThis => 'Allt det för det här!';
+
+  @override
+  String get emotePhraseAnyoneThere => 'Är det någon där?';
+
+  @override
+  String get emotePhraseEndlessGame => 'Det här spelet tar aldrig slut...';
+
+  @override
   String get emotePhraseAllByFives => 'Allt med femmorna!';
 
   @override

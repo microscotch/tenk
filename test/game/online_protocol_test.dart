@@ -224,7 +224,8 @@ void main() {
       expect(Emote.values.map((e) => e.name), ['thoughtful', 'mocking', 'devastated', 'angry', 'relieved', 'joyful']);
       expect(Emote.mocking.phrases,
           ['stickyFive', 'fullHandEmptyHand', 'neverTakeA1000', 'tooGreedy', 'allByFives', 'withPanache', 'smallPlayer', 'haha']);
-      expect(Emote.thoughtful.phrases, ['tooLucky', 'dryTenThousand', 'strangeChoice']);
+      expect(Emote.thoughtful.phrases,
+          ['tooLucky', 'dryTenThousand', 'strangeChoice', 'allThatForThis', 'anyoneThere', 'endlessGame']);
       expect(Emote.devastated.phrases, ['noWay', 'unfair', 'argh']);
       expect(Emote.angry.phrases, ['coincidence', 'lucky']);
       expect(Emote.relieved.phrases, ['phew', 'atLast', 'closeCall', 'noRefuse', 'worthTrying']);

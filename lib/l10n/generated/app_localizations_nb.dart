@@ -1282,6 +1282,15 @@ class AppLocalizationsNb extends AppLocalizations {
   String get emotePhraseStrangeChoice => 'Hva slags merkelig valg er nå dette?';
 
   @override
+  String get emotePhraseAllThatForThis => 'Alt det for dette!';
+
+  @override
+  String get emotePhraseAnyoneThere => 'Er det noen der?';
+
+  @override
+  String get emotePhraseEndlessGame => 'Dette spillet tar aldri slutt...';
+
+  @override
   String get emotePhraseAllByFives => 'Alt med femmerne!';
 
   @override

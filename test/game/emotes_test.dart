@@ -10,6 +10,15 @@ void main() {
     expect(Emote.thoughtful.phrasesFor(v2: false), isNot(contains('strangeChoice')));
   });
 
+  test('les nouvelles phrases de Songeur : au menu de la seconde série, réduites à l\'émotion pour une app d\'avant', () {
+    for (final phrase in ['allThatForThis', 'anyoneThere', 'endlessGame']) {
+      expect(Emote.thoughtful.phrasesFor(v2: true), contains(phrase));
+      expect(Emote.thoughtful.phrasesFor(v2: false), isNot(contains(phrase)));
+      expect(Emote.thoughtful.accepts(phrase), isTrue);
+      expect(downgradeForV1(Emote.thoughtful, phrase), (Emote.thoughtful, null));
+    }
+  });
+
   test('les phrases passées chez Fâché restent acceptées sous Dévasté', () {
     expect(Emote.devastated.accepts('coincidence'), isTrue);
     expect(Emote.devastated.accepts('lucky'), isTrue);

@@ -1283,6 +1283,15 @@ class AppLocalizationsFi extends AppLocalizations {
   String get emotePhraseStrangeChoice => 'Mikä ihmeen outo valinta tämä on?';
 
   @override
+  String get emotePhraseAllThatForThis => 'Kaikki se tämän takia!';
+
+  @override
+  String get emotePhraseAnyoneThere => 'Onko siellä ketään?';
+
+  @override
+  String get emotePhraseEndlessGame => 'Tämä peli ei lopu koskaan...';
+
+  @override
   String get emotePhraseAllByFives => 'Kaikki viitosilla!';
 
   @override

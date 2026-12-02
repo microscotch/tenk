@@ -1291,6 +1291,15 @@ class AppLocalizationsRo extends AppLocalizations {
       'Dar ce alegere ciudată mai e și asta?';
 
   @override
+  String get emotePhraseAllThatForThis => 'Atâta pentru atât!';
+
+  @override
+  String get emotePhraseAnyoneThere => 'E cineva acolo?';
+
+  @override
+  String get emotePhraseEndlessGame => 'Jocul ăsta nu se mai termină...';
+
+  @override
   String get emotePhraseAllByFives => 'Totul pe cinci!';
 
   @override

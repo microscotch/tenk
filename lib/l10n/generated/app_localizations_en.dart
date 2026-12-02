@@ -1277,6 +1277,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emotePhraseStrangeChoice => 'Now what is this strange choice?';
 
   @override
+  String get emotePhraseAllThatForThis => 'All that for this!';
+
+  @override
+  String get emotePhraseAnyoneThere => 'Anyone there?';
+
+  @override
+  String get emotePhraseEndlessGame => 'This game is never-ending...';
+
+  @override
   String get emotePhraseAllByFives => 'All by the fives!';
 
   @override

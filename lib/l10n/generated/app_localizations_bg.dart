@@ -1279,6 +1279,15 @@ class AppLocalizationsBg extends AppLocalizations {
   String get emotePhraseStrangeChoice => 'Но какъв е този странен избор?';
 
   @override
+  String get emotePhraseAllThatForThis => 'Толкова за това!';
+
+  @override
+  String get emotePhraseAnyoneThere => 'Има ли някой?';
+
+  @override
+  String get emotePhraseEndlessGame => 'Тази игра няма край...';
+
+  @override
   String get emotePhraseAllByFives => 'Всичко с петиците!';
 
   @override
