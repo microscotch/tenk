@@ -146,8 +146,8 @@ void main() {
     expect(setup.playerNames, hasLength(2));
     expect(setup.playerIds.values, contains(marie.id),
         reason: 'c\'est ce lien qui rattachera la partie à sa fiche');
-    expect(setup.aiPlayers.values, everyElement(AiDifficulty.prudent),
-        reason: 'le réglage de difficulté a disparu : tous les bots sont prudents');
+    expect(setup.aiPlayers.values, everyElement(AiDifficulty.expert),
+        reason: 'le réglage de difficulté a disparu : tous les bots jouent au niveau expert');
   });
 
   testWidgets('un joueur se déplace par sa poignée, et la partie suit ce nouvel ordre', (tester) async {

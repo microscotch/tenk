@@ -155,12 +155,12 @@ class _NewGameScreenState extends ConsumerState<NewGameScreen> {
 
     final setup = GameSetup(
       playerNames: [for (final seat in _seats) seat.name],
-      // Tous les bots au niveau prudent : le réglage de difficulté a disparu.
+      // Tous les bots au niveau expert : le réglage de difficulté a disparu.
       // L'énumération reste, et sa lecture aussi, pour que les parties déjà
       // archivées avec un autre niveau continuent de se rejouer.
       aiPlayers: {
         for (var i = 0; i < _seats.length; i++)
-          if (_seats[i] is _BotSeat) i: AiDifficulty.prudent,
+          if (_seats[i] is _BotSeat) i: AiDifficulty.expert,
       },
       autoPlayers: {
         for (var i = 0; i < _seats.length; i++)

@@ -45,6 +45,7 @@ GameAction nextAiMove(GameEngine engine, AiStrategy strategy) {
 /// [GameEngine.inheritedHandCannotBank]), sinon selon le profil.
 bool aiAcceptsInheritedHand(GameEngine engine, AiStrategy strategy) {
   if (engine.inheritedHandCannotBank) return false;
+  if (strategy is GameAwareAiStrategy) return strategy.acceptsInheritedHandIn(engine);
   return strategy.decideAcceptInheritedHand(
     diceCount: engine.nextTurnDice,
     extendedValues: engine.inheritedExtendedValues,
@@ -69,7 +70,10 @@ int aiDeclineFives(GameEngine engine, TurnState turn, AiStrategy strategy) {
   final fives = analysis.declinableFives?.diceCount ?? 0;
   final minKeep = minKeepableFives(analysis);
   final maxKeep = maxKeepableFives(turn, analysis, currentTotal: currentTotal);
-  final wantedKeep = fives - strategy.decideDeclineFives(analysis, turn);
+  final declined = strategy is GameAwareAiStrategy
+      ? strategy.declineFivesIn(engine, turn)
+      : strategy.decideDeclineFives(analysis, turn);
+  final wantedKeep = fives - declined;
   final keep = wantedKeep.clamp(minKeep, maxKeep < minKeep ? minKeep : maxKeep);
   return fives - keep;
 }
@@ -77,6 +81,7 @@ int aiDeclineFives(GameEngine engine, TurnState turn, AiStrategy strategy) {
 /// Si [strategy] continuerait à lancer plutôt que de s'arrêter sur [turn]
 /// (l'appelant garantit que s'arrêter y est légal).
 bool aiContinues(GameEngine engine, TurnState turn, AiStrategy strategy) {
+  if (strategy is GameAwareAiStrategy) return strategy.continuesIn(engine, turn);
   final player = engine.currentPlayer;
   return strategy.decideContinue(
     state: turn,

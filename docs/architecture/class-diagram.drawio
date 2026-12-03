@@ -62,8 +62,8 @@
           <mxGeometry x="70" y="1030" width="470" height="222" as="geometry" />
         </mxCell>
 
-        <mxCell id="AiStrategy" value="&lt;b&gt;«abstract» AiStrategy&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;+ decideDeclineFives(analysis, state) : int&lt;br/&gt;+ decideContinue({...}) : bool&lt;br/&gt;+ decideAcceptInheritedHand({...}) : bool" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=2;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;fontStyle=2" vertex="1" parent="1">
-          <mxGeometry x="1100" y="150" width="290" height="110" as="geometry" />
+        <mxCell id="AiStrategy" value="&lt;b&gt;«abstract» AiStrategy&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;+ decideDeclineFives(analysis, state) : int&lt;br/&gt;+ decideContinue({...}) : bool&lt;br/&gt;+ decideAcceptInheritedHand({...}) : bool&lt;hr size=&quot;1&quot;/&gt;&lt;i&gt;«abstract» GameAwareAiStrategy&lt;/i&gt; (décide sur le GameEngine entier)&lt;br/&gt;← &lt;b&gt;ExpertAi&lt;/b&gt; : TurnSolver + table turnsToFinish" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=2;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;fontStyle=2" vertex="1" parent="1">
+          <mxGeometry x="1100" y="140" width="290" height="140" as="geometry" />
         </mxCell>
 
         <mxCell id="CautiousAi" value="&lt;b&gt;CautiousAi&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
@@ -76,7 +76,7 @@
           <mxGeometry x="1300" y="310" width="90" height="34" as="geometry" />
         </mxCell>
 
-        <mxCell id="AiDifficulty" value="&lt;b&gt;«enum» AiDifficulty&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;prudent | equilibre | agressif" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=2;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+        <mxCell id="AiDifficulty" value="&lt;b&gt;«enum» AiDifficulty&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;prudent | equilibre | agressif | expert" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=2;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
           <mxGeometry x="1100" y="390" width="290" height="70" as="geometry" />
         </mxCell>
 
