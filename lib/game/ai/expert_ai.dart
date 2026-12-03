@@ -59,14 +59,14 @@ class ExpertAi implements GameAwareAiStrategy {
     final analysis = turn.pendingRoll!;
     final fives = analysis.declinableFives?.diceCount ?? 0;
     final values = _solverFor(engine).keepValues(analysis, extensionMask(turn.extendedValues), turn.bankedScore);
-    if (values.isEmpty) return 0;
-    var bestKeep = values.keys.first;
-    for (final e in values.entries) {
-      // À valeur égale, garder plus : des points sûrs plutôt qu'un pari.
-      if (e.value > values[bestKeep]! || (e.value == values[bestKeep]! && e.key > bestKeep)) bestKeep = e.key;
-    }
-    return fives - bestKeep;
+    return values.isEmpty ? 0 : fives - _bestKeep(values);
   }
+
+  /// Le nombre de 5 gardés le plus avantageux parmi [values] (voir
+  /// [TurnSolver.keepValues]) ; à valeur égale, garder plus : des points sûrs
+  /// plutôt qu'un pari.
+  static int _bestKeep(Map<int, double> values) =>
+      values.entries.reduce((a, b) => b.value > a.value || (b.value == a.value && b.key > a.key) ? b : a).key;
 
   @override
   bool continuesIn(GameEngine engine, TurnState turn) =>
@@ -74,7 +74,9 @@ class ExpertAi implements GameAwareAiStrategy {
 
   // --- Repli sans le moteur (AiStrategy) ------------------------------------
   //
-  // Mêmes calculs, pour un joueur seul : sans adversaires, ni tour final.
+  // Mêmes calculs, pour un joueur seul : sans adversaires, ni tour final. Ces
+  // signatures ne disent pas tout de la grille : le score est inconnu pour les
+  // 5 à décliner, et la ligne de repli d'un barrage est supposée sans tiret.
 
   @override
   bool decideAcceptInheritedHand({
@@ -104,11 +106,11 @@ class ExpertAi implements GameAwareAiStrategy {
 
   @override
   int decideDeclineFives(RollAnalysis analysis, TurnState state) {
+    // Cette signature ne donne pas le score du joueur : calcul depuis 0.
     final solver = _soloSolver(0, hasTiret: false, fallback: null);
     final values = solver.keepValues(analysis, extensionMask(state.extendedValues), state.bankedScore);
     if (values.isEmpty) return 0;
-    final best = values.entries.reduce((a, b) => b.value > a.value || (b.value == a.value && b.key > a.key) ? b : a);
-    return (analysis.declinableFives?.diceCount ?? 0) - best.key;
+    return (analysis.declinableFives?.diceCount ?? 0) - _bestKeep(values);
   }
 
   // --- Construction des solveurs --------------------------------------------
@@ -125,8 +127,9 @@ class ExpertAi implements GameAwareAiStrategy {
   /// sur la même position).
   TurnSolver _solverFor(GameEngine engine) {
     final key = _contextKey(engine);
-    final cached = _cache[key];
-    if (cached != null) return cached;
+    // Le plus récemment servi passe en dernier : on évince le moins récent.
+    final cached = _cache.remove(key);
+    if (cached != null) return _cache[key] = cached;
     final solver = _buildSolver(engine);
     if (_cache.length >= 4) _cache.remove(_cache.keys.first);
     _cache[key] = solver;
@@ -208,8 +211,8 @@ class ExpertAi implements GameAwareAiStrategy {
 /// Nombre moyen de tours qu'il faut encore, en jouant au mieux, pour finir
 /// pile sur 10000 depuis [score] (avec un tiret sur la ligne si [hasTiret]).
 double turnsToFinish(int score, {bool hasTiret = false}) {
+  if (score >= winningScore) return 0;
   final i = score ~/ 50;
   if (i < 0) return turnsToFinishFresh.first;
-  if (i >= turnsToFinishFresh.length) return 0;
   return hasTiret ? turnsToFinishDashed[i] : turnsToFinishFresh[i];
 }

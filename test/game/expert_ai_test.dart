@@ -57,6 +57,7 @@ void main() {
   group('table des tours restants', () {
     test('décroît vers 0 à 10000, et un tiret coûte toujours', () {
       expect(turnsToFinish(winningScore), 0);
+      expect(turnsToFinish(winningScore, hasTiret: true), 0);
       for (var score = 0; score < winningScore; score += 100) {
         expect(turnsToFinish(score, hasTiret: true), greaterThanOrEqualTo(turnsToFinish(score)), reason: '$score');
       }
@@ -134,8 +135,9 @@ void main() {
     });
 
     test('préfère s’arrêter pile sur le score d’un adversaire (il est barré)', () {
-      // 1 dé à relancer, 300 points : sans collision, l'expert relancerait
-      // peut-être ; pile sur les 3300 de B, il barre B.
+      // 4 dés à relancer, 300 points : sans collision, l'expert relancerait
+      // (il ne laisse pas 4 dés au suivant) ; pile sur les 3300 de B, il le
+      // barre.
       final engine = GameEngine(
         players: [
           Player(name: 'A', totalScore: 3000, hasEntered: true),

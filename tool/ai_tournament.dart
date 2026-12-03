@@ -54,7 +54,7 @@ AiStrategy strategyNamed(String name) {
 
 void main(List<String> args) {
   final games = args.isEmpty ? 1000 : int.parse(args.first);
-  final names = args.length > 2 ? args.sublist(1) : const ['expert', 'prudent'];
+  final names = args.length > 1 ? args.sublist(1) : const ['expert', 'prudent'];
   final random = Random(args.length > 1 ? names.join().hashCode : 1);
   final wins = List<int>.filled(names.length, 0);
   final firstSeatWins = List<int>.filled(names.length, 0);

@@ -22,7 +22,8 @@ const fallbackDrop = 400;
 void main() {
   const n = winningScore ~/ 50 + 1;
   final fresh = List<double>.generate(n, (i) => (n - 1 - i) / 6.0);
-  final dashed = List<double>.generate(n, (i) => (n - 1 - i) / 6.0 + 1);
+  // À 10000 pile, plus rien à jouer, tiret ou pas.
+  final dashed = List<double>.generate(n, (i) => i == n - 1 ? 0 : (n - 1 - i) / 6.0 + 1);
   double solve(int total, double bust) =>
       1 -
       TurnSolver(
