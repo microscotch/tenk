@@ -3,7 +3,6 @@ import 'dart:math';
 import '../combination.dart';
 import '../turn_state.dart';
 import 'ai_strategy.dart';
-import 'expert_ai.dart';
 
 /// Vrai si le risque de craquer au prochain lancer reste dans la marge
 /// [baseMaxRisk] du profil, une fois ce risque mis à l'échelle de ce qui est
@@ -107,11 +106,7 @@ int _maxDeclinable(RollAnalysis analysis, ScoringGroup fives) {
   return analysis.mandatoryGroups.isEmpty ? fives.diceCount - 1 : fives.diceCount;
 }
 
-/// Le niveau d'un bot, enregistré par son nom dans les parties sauvegardées.
-/// [expert] est celui de tous les bots d'une nouvelle partie et du serveur ;
-/// [prudent] reste celui du tutoriel, dont les leçons écrivent les coups du
-/// bot à partir de ses seuls dés.
-enum AiDifficulty { prudent, equilibre, agressif, expert }
+enum AiDifficulty { prudent, equilibre, agressif }
 
 AiStrategy aiStrategyFor(AiDifficulty difficulty) {
   switch (difficulty) {
@@ -121,8 +116,6 @@ AiStrategy aiStrategyFor(AiDifficulty difficulty) {
       return const BalancedAi();
     case AiDifficulty.agressif:
       return const AggressiveAi();
-    case AiDifficulty.expert:
-      return const ExpertAi();
   }
 }
 

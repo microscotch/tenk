@@ -212,9 +212,9 @@ compte, pas des données.
 
 ## L'IA (vert, dans le moteur)
 
-`AiStrategy` est une interface à trois décisions ; quatre profils l'implémentent
-(`CautiousAi`, `BalancedAi`, `AggressiveAi`, `ExpertAi`), sélectionnés par `AiDifficulty`.
-Les trois premiers ne raisonnent que sur le tour en cours : ils ignorent le score déjà
+`AiStrategy` est une interface à trois décisions ; trois profils l'implémentent
+(`CautiousAi`, `BalancedAi`, `AggressiveAi`), sélectionnés par `AiDifficulty`.
+La stratégie ne raisonne que sur le tour en cours : elle ignore le score déjà
 acquis, donc le plafond de 10000. C'est `ai_turn.dart`, en Dart pur, qui borne
 ses réponses, au seul endroit qui connaît les deux : `nextAiMove(engine,
 strategy)` rend le prochain coup (démarrer, acquitter un craque, trancher un
@@ -227,27 +227,6 @@ garde gagnante (`winningDeclineFivesCount`) avant même de consulter le profil, 
 `nextAiMove` banque sans consulter `decideContinue` dès que ce point est atteint
 — un profil « agressif » ne risque donc jamais de relancer depuis une victoire
 acquise.
-
-**Tous les bots jouent `ExpertAi`** (`AiDifficulty.expert`) : ceux d'une nouvelle partie et le bot de siège
-du serveur. Seul le tutoriel garde le prudent, dont les coups découlent des seuls dés que la leçon prévoit.
-L'expert ne suit pas un seuil de risque : c'est une `GameAwareAiStrategy`, à qui `ai_turn.dart` passe le
-`GameEngine` entier, et qui **calcule** son coup. `TurnSolver` (`turn_solver.dart`) résout exactement le reste
-du tour par programmation dynamique : un tour se résume entre deux lancers à (dés à lancer, valeurs étendues,
-score du tour), chaque décision fait monter le score, et les lancers sont énumérés en multi-ensembles pondérés
-(252 pour 5 dés). Ce que vaut chaque fin de tour vient de `turnsToFinish` : le nombre moyen de tours qu'il faut
-encore, en jouant au mieux, pour finir pile sur 10000 depuis chaque score, avec ou sans tiret — une table
-**générée** (`expert_tables.dart`, par `dart run tool/ai_tables.dart`, itération sur les valeurs jusqu'à
-stabilité), à régénérer si une règle change. L'expert minimise ces tours, corrigés de deux effets sur les
-adversaires mesurés dans la même unité : ce que s'arrêter **offre au joueur suivant** (il peut reprendre les
-dés restants et le score du tour) et ce que **barrer un adversaire** (s'arrêter pile sur son score) lui coûte.
-Au tour final, il maximise la seule chance de faire pile 10000. Ce qui en ressort, en clair : avec 3 dés ou
-moins, s'arrêter dès que c'est permis ; ne jamais laisser 4 dés au suivant ; décliner un 5 quand cela rend
-un lancer à 4 dés ; viser juste en fin de partie.
-
-`dart run tool/ai_tournament.dart <parties> <profil>...` fait jouer des parties complètes entre profils, avec
-le vrai moteur et `nextAiMove`, et affiche les taux de victoire : c'est là qu'on mesure un changement de
-stratégie. L'expert y gagne 57 % de ses tête-à-tête contre le prudent, 95 % contre l'équilibré, 99 % contre
-l'agressif, et 41 % des parties à trois contre deux prudents.
 
 ## La couche d'état (vert)
 
@@ -426,7 +405,7 @@ dépend du SDK Flutter, il ne peut pas être une dépendance d'un serveur Dart s
   retour. Le salon disparaît après 24 h d'inactivité (30 min avant le départ). **Un joueur qui quitte une partie
   en cours pour de bon** (après confirmation, `OnlineSession.leaveGame`) **cède son siège à un bot du serveur**
   (`seatBotsFeature`) : `Room._convertToBot` efface son jeton, marque le siège (`SeatInfo.bot`, annoncé connecté
-  pour les anciennes apps) et le bot joue au niveau expert par `nextAiMove`, au rythme d'un `Scheduler` injecté
+  pour les anciennes apps) et le bot joue au niveau prudent par `nextAiMove`, au rythme d'un `Scheduler` injecté
   (vraies minuteries en production, horloge avancée par le test sinon). Un bot ne suspend jamais une partie ; un
   salon sans plus aucun humain se ferme de lui-même. Côté app, `GameNotifier.isOnlineBot` marque ces joueurs
   (icône robot dans la liste, entrée d'historique), à part des IA locales : l'IA locale ne joue jamais depuis mon

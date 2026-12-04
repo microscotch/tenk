@@ -209,7 +209,7 @@ const _keyInheritedHandTwoButtons = 'settings.inheritedHandTwoButtons';
 const _keyThemeChoice = 'settings.themeChoice';
 const _keyConfirmBeforeDeleteGame = 'settings.confirmBeforeDeleteGame';
 // `settings.aiDifficulty` n'est plus lue : tous les bots jouent au niveau
-// expert. La clé peut rester sur les appareils déjà installés, elle est
+// prudent. La clé peut rester sur les appareils déjà installés, elle est
 // simplement ignorée.
 const _keyShakeToRollEnabled = 'settings.shakeToRollEnabled';
 const _keyShowProbabilities = 'settings.showProbabilities';

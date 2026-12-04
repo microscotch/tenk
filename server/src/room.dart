@@ -528,8 +528,8 @@ class Room {
     if (seat == null || !_seats[seat].bot) return;
     _touch();
     // Le même calcul que le bot local de l'app (voir `nextAiMove`), au niveau
-    // expert, celui de tous les bots.
-    final move = nextAiMove(authority.engine!, aiStrategyFor(AiDifficulty.expert));
+    // prudent, celui de tous les bots.
+    final move = nextAiMove(authority.engine!, aiStrategyFor(AiDifficulty.prudent));
     final rejected = _applyPlay(seat, move.type, Map<String, dynamic>.from(move.params));
     // Ne devrait jamais arriver (le calcul suit les mêmes règles que l'arbitre) :
     // la partie resterait bloquée sur ce bot, qu'on relance plutôt.

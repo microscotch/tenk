@@ -259,18 +259,6 @@ from widgets. `lib/state/**` (Riverpod notifiers) is the only layer allowed to b
   roll), with `aiAcceptsInheritedHand`, `aiDeclineFives` (forced exact-10000 keep + human keep bounds) and
   `aiContinues`. `GameNotifier.playAiTurnStep` / `previewAi*` and the server's seat bot both call it, so a
   local bot and a server bot can never play by different rules.
-  **Every bot plays `AiDifficulty.expert`** (`ExpertAi`, `expert_ai.dart`: new games' bots and the server's seat
-  bot) — except the tutorial's, which stays `prudent` (its lessons script the bot's moves from its dice alone).
-  `ExpertAi` is a `GameAwareAiStrategy`: the `ai_turn.dart` helpers hand it the whole `GameEngine`. It solves
-  the rest of the turn exactly (`TurnSolver`, `turn_solver.dart`: dynamic programming over every possible roll,
-  enumerated as multisets) to minimise its expected turns left before an exact 10000 (`turnsToFinish`, the table
-  in `expert_tables.dart`, **generated** by `dart run tool/ai_tables.dart` — regenerate it after any rule change),
-  minus what stopping gifts the next player (who may take the hand over) plus what landing on an opponent's
-  score costs them (struck out); in a final round, the chance of an exact 10000 this turn. `dart run
-  tool/ai_tournament.dart <games> <profile>...` plays full games between profiles with the real engine and
-  prints win rates — measure a strategy change there, never guess it (Expert: 57 % against prudent head to
-  head, 95 % against balanced, 99 % against aggressive). `ExpertAi`'s single-turn `AiStrategy` methods are a
-  fallback that ignores opponents.
 
 ### State layer (`lib/state/`)
 
@@ -498,7 +486,7 @@ which advances the test clock), never a bare `Timer`.
   while playing/suspended — older apps never send it there, they disconnect) **hands the seat to a server bot**
   (`seatBotsFeature`): `Room._convertToBot` erases the token (the seat can't be retaken), flags `SeatInfo.bot`
   (sent with `connected: true`, so older clients don't show the seat as absent), and the bot plays via
-  `nextAiMove` at the expert level, paced by the injected `Scheduler` (`botActionDelay` 1.5 s, + `botBustExtraDelay`
+  `nextAiMove` at the prudent level, paced by the injected `Scheduler` (`botActionDelay` 1.5 s, + `botBustExtraDelay`
   after a bust; `TENK_BOT_DELAY_MS` overrides it, the e2e test uses 50 ms). Bots never suspend a game. When no
   human holds a seat any more (`Room.isAbandoned`; a merely disconnected human still does), the room closes itself
   through `onClose`. Never rename a bot seat: `onlineGameId` hashes the names.

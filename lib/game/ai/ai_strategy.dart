@@ -1,5 +1,4 @@
 import '../combination.dart';
-import '../game_engine.dart';
 import '../turn_state.dart';
 
 /// Stratégie de décision pour un joueur contrôlé par l'IA.
@@ -39,19 +38,4 @@ abstract class AiStrategy {
     required int inheritedScore,
     required int currentTotalScore,
   });
-}
-
-/// Une stratégie qui raisonne sur toute la partie, pas seulement sur le tour
-/// en cours : `nextAiMove` lui passe le moteur entier (scores et grilles de
-/// tous les joueurs, tour final) plutôt que les seuls chiffres du tour.
-abstract class GameAwareAiStrategy implements AiStrategy {
-  /// Nombre de 5 à décliner sur le lancer en attente de [turn].
-  int declineFivesIn(GameEngine engine, TurnState turn);
-
-  /// Vrai pour relancer plutôt que s'arrêter sur [turn] (s'arrêter y est
-  /// permis).
-  bool continuesIn(GameEngine engine, TurnState turn);
-
-  /// Vrai pour reprendre la main héritée en attente dans [engine].
-  bool acceptsInheritedHandIn(GameEngine engine);
 }
