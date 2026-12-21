@@ -411,6 +411,16 @@ from widgets. `lib/state/**` (Riverpod notifiers) is the only layer allowed to b
     choice, nothing to press. Bots therefore **always play on their own**
     (`_scheduleAiIfNeeded` bypasses "mode auto" and its 0-means-manual rule), after `aiMessageDelay`, plus
     `bustRevealDelay` when the turn busted on a roll, so the bust stays readable as long as any other AI message.
+  - **A 3D die only redraws every frame while it rolls** (`Scene3DDie`: `SceneView(autoTick: _rolling)`, inside a
+    `RepaintBoundary`): at rest its scene is repainted only when the die changes. A permanent ticker per die kept
+    the game screen at 60-90 frames/s while nothing moved — a dozen 3D renders per frame — and drained the battery of
+    modest phones (a Samsung A22). Without a ticker, a scene painted before flutter_scene is ready would stay blank, so
+    the faces wait for `Scene.initializeStaticResources()`. Never seen on a phone from here: Linux runs the 2D fallback.
+  - **Dice rendering setting** (`AppSettings.diceRendering`: `auto` / `threeD` / `flat`, in the settings' Dice section,
+    not an advanced option): `flat` forces the 2D fallback (`_TransformCubeDie`). `flatDiceProvider`
+    (`lib/state/dice_rendering_providers.dart`) resolves `auto` through `modestDeviceProvider` — an Android device marked
+    low-RAM or with at most 4 GB (`isModestAndroidDevice`, `modestDeviceRamMb`) gets 2D, iOS and desktop 3D — and `main`
+    hands it to every die through `FlatDiceScope` (an `InheritedWidget`, so `DieWidget` needs no `ProviderScope`).
   - **A die keeps its resting orientation from the roll track to the current hand, and roll after roll**: each
     die gets a `restSeed` (`DieWidget.restSeed`, `DieRollMotion`) = hash of a per-roll salt (`_rollSalts`, re-drawn
     at each new roll) and its slot in `keptDisplayOrder`; the roll zone, the hand's pending slots and the kept

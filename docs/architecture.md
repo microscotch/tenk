@@ -266,6 +266,12 @@ acquise.
   (`GameScreen._isAutoSeat`), et non celui de la config de la partie — d'où son interrupteur dans les
   réglages (section « Mon profil »), accessible du ☰ en pleine partie ; la config ne sert plus qu'aux bots
   et aux sièges sans fiche. La puce « AutoRoll » de la nouvelle partie lit et écrit la fiche.
+- **Le rendu des dés** (`AppSettings.diceRendering`, `DiceRendering.auto` / `threeD` / `flat`,
+  section Dés des réglages, hors mode avancé) choisit entre les vrais cubes 3D (flutter_scene) et le
+  rendu 2D, bien moins gourmand en batterie. `flatDiceProvider` (`dice_rendering_providers.dart`) en
+  tire un booléen : pour `auto`, c'est `modestDeviceProvider` qui tranche — un Android marqué « low RAM »
+  ou de 4 Go au plus (`isModestAndroidDevice`) passe en 2D. L'UI le transmet aux dés par un
+  `FlatDiceScope` posé à la racine de l'app, pour qu'un `DieWidget` reste utilisable sans Riverpod.
 - **Le profil de l'utilisateur est une fiche comme les autres**, désignée par
   `AppSettings.myProfileId` et résolue par `myProfileProvider` : ses parties, locales
   comme en ligne, s'y cumulent, et elle ne se supprime pas. Au lancement,
