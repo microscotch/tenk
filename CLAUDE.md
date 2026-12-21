@@ -445,7 +445,7 @@ from widgets. `lib/state/**` (Riverpod notifiers) is the only layer allowed to b
     (`minimumUnavoidableGain`), their points, the hand total and, for an overshoot, the total it would have reached —
     so the log says what led to the bust. The log's entries and view live in `lib/ui/game_log.dart` (`GameLogEntry`,
     `logEntriesForStep`, `bustLogEntries`, `GameLogView`, `showGameLogSheet`), shared with the game-over screen, whose
-    "Historique" button rebuilds the whole log from the saved journal (`gameLogFromRecord`; online emotes aren't in it).
+    "Historique" button rebuilds the whole log from the saved journal (`gameLogFromRecord`; online emotes and seats taken over by a server bot aren't in the journal, so not in it).
   - **The "Main courante" frame label**: the hand score, then — below the turn minimum — only "(<500)" in red (the hand is still below it);
     otherwise "→ {potential}", the player's total if that hand were kept (shown even on a full hand, where stopping
     isn't allowed): red when it ends in 50, green when it would strike another player out (`barsAnotherPlayer`)

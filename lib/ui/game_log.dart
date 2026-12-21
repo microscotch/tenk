@@ -69,13 +69,13 @@ String describeKeptDice(RollAnalysis analysis, int roundPoints) {
   return parts.join(' et ');
 }
 
-/// Une entrée horodatée du journal de partie (voir [_GameScreenState._log]),
+/// Une entrée horodatée du journal de partie (affichée par [GameLogView]),
 /// rattachée au joueur concerné (pour sa pastille, voir [PlayerAvatarWidget]).
 ///
 /// [barredScore] n'est renseigné que pour les entrées qui barrent une ligne
 /// de grille — collision de score, ou craque qui barre la ligne courante :
 /// ce score s'affiche alors biffé au milieu du message (voir
-/// [_GameScreenState._buildLogWhatCell]), encadré par [text] devant et, selon
+/// [GameLogWhatCell]), encadré par [text] devant et, selon
 /// le cas, la pastille du joueur barré ([barredPlayerName]) ou le repli de
 /// score ([textAfterBarredScore]) derrière.
 class GameLogEntry {
@@ -111,7 +111,7 @@ class GameLogEntry {
 /// Résumé d'un lancer résolu tel qu'affiché dans le journal, à partir de son
 /// analyse et de l'état de tour obtenu APRÈS la décision de garde. Partagé
 /// entre les deux moments où ce résumé peut être produit (voir
-/// [_GameScreenState._maybeLogGainEarly] et [logEntriesForStep]) : il doit
+/// `_GameScreenState._maybeLogGainEarly` et [logEntriesForStep]) : il doit
 /// être écrit exactement pareil dans les deux cas.
 String describeRollGain(
   AppLocalizations l10n,
@@ -350,8 +350,8 @@ List<GameLogEntry> logEntriesForStep(
 
 /// Tout l'historique de la partie [record], reconstruit en rejouant son journal
 /// d'actions, chaque entrée à l'heure de l'action qui l'a produite : le même que
-/// celui que montrait l'écran de jeu (les émotions en ligne exceptées, qui ne
-/// sont pas dans le journal).
+/// celui que montrait l'écran de jeu, hormis ce qui n'est pas dans le journal :
+/// les émotions en ligne et les sièges repris par un bot du serveur.
 List<GameLogEntry> gameLogFromRecord(SavedGame record, AppLocalizations l10n) {
   final entries = <GameLogEntry>[];
   replayGame(
@@ -371,25 +371,18 @@ List<GameLogEntry> gameLogFromRecord(SavedGame record, AppLocalizations l10n) {
 /// qui barre une ligne de grille ([GameLogEntry.scoreBarred] /
 /// [GameLogEntry.bustBarred]), qui affiche en plus le score barré (biffé)
 /// suivi de la pastille du joueur concerné ou du repli de score.
-/// [oneLine] : sur une seule ligne, coupée au besoin (l'aperçu de la barre
-/// d'historique de l'écran de jeu).
 class GameLogWhatCell extends StatelessWidget {
   final GameLogEntry entry;
   final AvatarSet avatars;
-  final bool oneLine;
 
-  const GameLogWhatCell({super.key, required this.entry, required this.avatars, this.oneLine = false});
+  const GameLogWhatCell({super.key, required this.entry, required this.avatars});
 
   @override
   Widget build(BuildContext context) {
-    final maxLines = oneLine ? 1 : null;
-    final overflow = oneLine ? TextOverflow.ellipsis : null;
     if (entry.barredScore == null) {
-      return Text(': ${entry.text}', style: const TextStyle(fontSize: 13), maxLines: maxLines, overflow: overflow);
+      return Text(': ${entry.text}', style: const TextStyle(fontSize: 13));
     }
     return Text.rich(
-      maxLines: maxLines,
-      overflow: overflow,
       TextSpan(
         style: TextStyle(fontSize: 13, color: TableColors.of(context).plain),
         children: [
