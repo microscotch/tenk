@@ -46,7 +46,14 @@ typedef RadarGap = ({int near, int? far});
 /// (le joueur dont c'est le tour, vu depuis un autre siège) : l'écart est alors
 /// simplement [score] moins [potentialTotal], signé, et suit sa main lancer après
 /// lancer, sans ligne voisine.
-RadarGap? radarDifference(Player other, int potentialTotal, {int? score}) {
+///
+/// [canStop] : faux quand le joueur ne peut pas s'arrêter sur [potentialTotal]
+/// (main reprise pas encore relancée, main pleine, sous le minimum, fin en 50,
+/// dernier tour...). Il devra relancer, et tout lancer qui marque ajoute au
+/// moins 50 : une ligne égale à [potentialTotal] n'est plus atteignable, seul
+/// compte le premier score barrable au-dessus. Sans quoi le radar annonçait
+/// « barrable » un score que le joueur ne pouvait pas barrer.
+RadarGap? radarDifference(Player other, int potentialTotal, {int? score, bool canStop = true}) {
   // Une ligne en direct n'a pas de « premier score barrable » à viser : seul
   // compte son avance (ou son retard) sur [potentialTotal], qui bouge à chaque lancer.
   if (score != null) return (near: score - potentialTotal, far: null);
@@ -55,7 +62,7 @@ RadarGap? radarDifference(Player other, int potentialTotal, {int? score}) {
     final previous = _lineBelow(other, shown);
     return (near: shown - potentialTotal, far: previous == null ? null : previous - potentialTotal);
   }
-  final next = nextBarrableScore(other, potentialTotal);
+  final next = nextBarrableScore(other, canStop ? potentialTotal : potentialTotal + 1);
   if (next == null) return null;
   // La ligne non barrée suivante : le premier score barrable juste au-dessus.
   final following = nextBarrableScore(other, next + 1);

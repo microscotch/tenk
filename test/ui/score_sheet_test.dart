@@ -370,6 +370,7 @@ void main() {
       required int current,
       int? potential,
       bool handRevealed = true,
+      bool canStop = true,
       Locale? locale,
     }) => tester.pumpWidget(
       MaterialApp(
@@ -382,6 +383,7 @@ void main() {
             currentPlayerIndex: current,
             potentialTotal: potential,
             handRevealed: handRevealed,
+            canStop: canStop,
           ),
         ),
       ),
@@ -430,6 +432,29 @@ void main() {
       await pumpSheet(tester, [me, bob], current: 0, potential: 3600);
       final score = tester.widgetList<Text>(find.descendant(of: _rowOf('Bob'), matching: find.text('3600'))).first;
       expect((score.style?.color, score.style?.fontWeight), (Colors.redAccent, FontWeight.bold));
+    });
+
+    testWidgets('une main qui doit relancer ne montre pas en rouge un score qu\'elle ne peut pas atteindre', (
+      tester,
+    ) async {
+      // A : 6000 puis 6400 (courante). B reprend 400 sur 5600 : 6000, mais il doit relancer.
+      final a = [1000, 5000, 400].fold(Player(name: 'A'), (p, v) => p.applySuccessfulTurn(v));
+      final b = Player(name: 'B', totalScore: 5600, hasEntered: true);
+      await pumpSheet(tester, [a, b], current: 1, potential: 6000, canStop: false);
+
+      final reds = tester
+          .widgetList<Text>(find.descendant(of: _rowOf('A'), matching: find.byType(Text)))
+          .where((t) => t.style?.color == Colors.redAccent);
+      expect(reds, isEmpty, reason: '6000 n\'est pas atteignable : rien en rouge');
+      expect(find.descendant(of: _rowOf('A'), matching: find.text('400 devant')), findsOneWidget,
+          reason: 'l\'écart vise 6400, le premier score atteignable');
+
+      await pumpSheet(tester, [a, b], current: 1, potential: 6000);
+      expect(
+        tester.widgetList<Text>(find.descendant(of: _rowOf('A'), matching: find.text('6000'))).last.style?.color,
+        Colors.redAccent,
+        reason: 'pouvant s\'arrêter, 6000 redevient barrable',
+      );
     });
 
     testWidgets('la couleur attend les dés de la main', (tester) async {

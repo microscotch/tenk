@@ -1896,6 +1896,10 @@ class _GameScreenState extends ConsumerState<GameScreen>
                           // les écrans, le mien compris.
                           currentPotentialTotal: referenceTurn ? null : potentialTotal,
                           handRevealed: referenceTurn && _previewFrameShown && liveScore > 0,
+                          // Une main qui ne peut pas s'encaisser telle quelle (reprise à
+                          // relancer, main pleine, sous le minimum...) n'atteindra pas une
+                          // ligne égale à son total : le radar ne la vise pas.
+                          canStop: !referenceTurn || _gridBankable,
                           rowKeys: {if (widget.tutorial case final guide?) 1: guide.keyFor(TutorialTarget.opponentRow)},
                         ),
                         const SizedBox(height: 12),
@@ -2514,6 +2518,8 @@ class _GameScreenState extends ConsumerState<GameScreen>
                     looks: ref.read(avatarLooksProvider),
                     botIndices: _botIndices(engine),
                     potentialTotal: engine.currentPlayer.totalScore + (resumed ? engine.inheritedScore : 0),
+                    // Une main reprise oblige à relancer : son total tel quel n'est pas atteignable.
+                    canStop: !resumed,
                   ),
                 ),
                 const SizedBox(height: 4),

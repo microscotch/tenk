@@ -61,4 +61,24 @@ void main() {
     expect(barsAnotherPlayer(players, 0, 2900), isFalse);
     expect(barsAnotherPlayer(players, 0, 2000), isFalse, reason: 'sa propre ligne ne compte pas');
   });
+
+  group('main qui ne peut pas s\'arrêter sur son total', () {
+    // A : lignes 6000 puis 6400 (courante). B reprend une main de 400 sur 5600 :
+    // total potentiel 6000, mais il doit relancer.
+    final a = [1000, 5000, 400].fold(Player(name: 'A'), (p, v) => p.applySuccessfulTurn(v));
+
+    test('une ligne égale au total potentiel n\'est visée que si l\'on peut s\'arrêter', () {
+      expect(radarDifference(a, 6000), (near: 0, far: 400));
+      expect(radarDifference(a, 6000, canStop: false), (near: 400, far: null),
+          reason: 'tout lancer qui marque ajoute au moins 50 : 6000 est hors d\'atteinte, 6400 non');
+    });
+
+    test('rien ne change pour une ligne au-dessus du total potentiel', () {
+      expect(radarDifference(a, 5800, canStop: false), radarDifference(a, 5800));
+    });
+
+    test('derrière, l\'écart reste le même', () {
+      expect(radarDifference(a, 6500, canStop: false), radarDifference(a, 6500));
+    });
+  });
 }

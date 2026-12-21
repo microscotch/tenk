@@ -51,6 +51,12 @@ class ScoreSheet extends StatelessWidget {
   /// en rouge (sinon la couleur trahirait le lancer avant qu'on l'ait vu).
   final bool handRevealed;
 
+  /// Vrai quand le joueur de référence peut s'arrêter sur [potentialTotal] (sa main
+  /// peut être encaissée telle quelle, ou ce n'est pas son tour) : faux, il devra
+  /// relancer, et une ligne d'adversaire égale à ce total n'est pas atteignable —
+  /// ni rouge, ni visée par l'écart (voir [radarDifference]).
+  final bool canStop;
+
   /// Les joueurs (index) d'une partie en ligne partis en cours de partie, dont
   /// un bot du serveur a repris le siège : leur ligne porte une icône de robot.
   final Set<int> botIndices;
@@ -74,6 +80,7 @@ class ScoreSheet extends StatelessWidget {
     this.potentialTotal,
     this.currentPotentialTotal,
     this.handRevealed = true,
+    this.canStop = true,
     this.botIndices = const {},
     this.rowKeys = const {},
   });
@@ -113,6 +120,7 @@ class ScoreSheet extends StatelessWidget {
                   ? potential
                   : (i == currentPlayerIndex ? currentPotentialTotal : null),
               handRevealed: handRevealed,
+              canStop: canStop,
               onTap: onTapPlayer == null ? null : () => onTapPlayer!(players[i]),
               avatar: avatars.of(players[i].name, size: 32),
               podiumRank: ranks[i],
@@ -225,6 +233,9 @@ class _PlayerRow extends StatelessWidget {
   /// Voir [ScoreSheet.handRevealed].
   final bool handRevealed;
 
+  /// Voir [ScoreSheet.canStop].
+  final bool canStop;
+
   /// Voir [ScoreSheet.botIndices].
   final bool isBot;
 
@@ -235,6 +246,7 @@ class _PlayerRow extends StatelessWidget {
     required this.potentialTotal,
     this.ownPotentialTotal,
     required this.handRevealed,
+    required this.canStop,
     required this.displayName,
     this.bubble,
     required this.isCurrent,
@@ -452,8 +464,8 @@ class _PlayerRow extends StatelessWidget {
     // Celui qui joue, vu depuis un autre siège : son total potentiel en direct à
     // la place de son score, et son écart avec moi.
     final shownScore = ownPotentialTotal ?? player.totalScore;
-    final gap = radarDifference(player, potentialTotal, score: ownPotentialTotal);
-    final barred = handRevealed && potentialTotal > 0 && potentialTotal == player.totalScore;
+    final gap = radarDifference(player, potentialTotal, score: ownPotentialTotal, canStop: canStop);
+    final barred = handRevealed && canStop && potentialTotal > 0 && potentialTotal == player.totalScore;
     final muted = _mutedStyle(context);
     return _RowParts(
       score: Text(
