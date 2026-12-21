@@ -10,6 +10,7 @@ import '../../state/dice_off_providers.dart';
 import '../../state/game_save_store.dart';
 import '../../state/online_providers.dart';
 import '../../state/player_providers.dart';
+import '../game_log.dart';
 import '../navigation.dart';
 import '../widgets/app_top_bar.dart';
 import '../widgets/emotes.dart';
@@ -258,6 +259,21 @@ class _GameOverScreenState extends ConsumerState<GameOverScreen> {
                       ),
                       icon: const Icon(Icons.bar_chart),
                       label: Text(l10n.gameStatsTitle),
+                    ),
+                    const SizedBox(height: 12),
+                    // L'historique de la partie, reconstruit depuis son journal :
+                    // l'écran de jeu, dessous ou disparu (partie archivée), n'y est pour rien.
+                    OutlinedButton.icon(
+                      key: const ValueKey('game-over-history'),
+                      onPressed: () => showGameLogSheet(
+                        context,
+                        (sheetContext) => GameLogView(
+                          entries: gameLogFromRecord(journal, AppLocalizations.of(sheetContext)),
+                          avatars: avatars,
+                        ),
+                      ),
+                      icon: const Icon(Icons.history),
+                      label: Text(l10n.gameHistoryBar),
                     ),
                     const SizedBox(height: 12),
                     OutlinedButton.icon(

@@ -12,6 +12,7 @@ import 'package:le10000/state/game_providers.dart';
 import 'package:le10000/state/game_save_store.dart';
 import 'package:le10000/state/replay_pause_provider.dart';
 import 'package:le10000/state/player_store.dart';
+import 'package:le10000/ui/game_log.dart';
 import 'package:le10000/ui/screens/dice_off_screen.dart';
 import 'package:le10000/ui/screens/game_over_screen.dart';
 import 'package:le10000/ui/screens/game_screen.dart';
@@ -93,6 +94,23 @@ void main() {
     expect(statsButton, findsNothing);
     expect(replayButton, findsNothing);
     expect(restartButton, findsNothing);
+  });
+
+  testWidgets('le bouton Historique déroule l\'historique de la partie, reconstruit depuis son journal', (tester) async {
+    final saved = finishedGame(51);
+    container.read(gameProvider.notifier).resumeFromSave(saved);
+    await pumpGameOver(tester);
+
+    final historyButton = find.byKey(const ValueKey('game-over-history'));
+    await tester.ensureVisible(historyButton);
+    await tester.tap(historyButton);
+    await tester.pumpAndSettle();
+
+    final view = tester.widget<GameLogView>(find.byType(GameLogView));
+    final expected = gameLogFromRecord(saved, lookupAppLocalizations(const Locale('fr')));
+    expect(view.entries.map((e) => e.text), expected.map((e) => e.text));
+    expect(view.entries, isNotEmpty);
+    expect(find.textContaining('Craqué'), findsWidgets, reason: 'une partie scriptée finit sur un craque');
   });
 
   testWidgets('le bouton de relance lance un nouveau départage avec les mêmes joueurs', (tester) async {

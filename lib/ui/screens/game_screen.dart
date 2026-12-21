@@ -24,6 +24,7 @@ import '../../state/replay_pause_provider.dart';
 import '../../state/replay_speed_provider.dart';
 import '../../state/settings_providers.dart';
 import '../dice_colors.dart';
+import '../game_log.dart';
 import '../navigation.dart';
 import '../shake_detector.dart';
 import '../sound_effects.dart';
@@ -168,311 +169,6 @@ Widget _rollButton({required VoidCallback? onPressed, required String label}) {
   );
 }
 
-/// Décrit en français un groupe scorant pour le journal de partie (ex.
-/// "brelan de 3", "2 as", "suite"). Les 1 et 5 isolés se nomment "as"/"cinq" ;
-/// un groupe isolé d'une autre valeur (2/3/4/6) ne peut exister que via la
-/// règle d'extension — rare, décrit par sa valeur brute en repli.
-String _describeGroup(ScoringGroup g) {
-  if (g.isSuite) return 'suite';
-  if (g.diceCount >= 3) {
-    final name = switch (g.diceCount) {
-      3 => 'brelan',
-      4 => 'carré',
-      _ => 'quinte',
-    };
-    return g.value == 1 ? "$name d'as" : '$name de ${g.value}';
-  }
-  final noun = switch (g.value) {
-    1 => 'as',
-    5 => 'cinq',
-    _ => '${g.value}',
-  };
-  return '${g.diceCount} $noun';
-}
-
-/// Reconstruit l'énumération des dés effectivement gardés sur un lancer
-/// résolu (ex. "2 as et brelan de 3") à partir de son analyse et des points
-/// marqués — sans rejouer la décision de garde : le nombre de 5 gardés se
-/// déduit par arithmétique (roundPoints moins les groupes obligatoires,
-/// divisé par la valeur d'un 5), pas besoin de connaître
-/// `declineFivesCount`. Fonctionne donc identiquement pour un humain, une
-/// IA, et le mode rejeu.
-String _describeKeptDice(RollAnalysis analysis, int roundPoints) {
-  final parts = [for (final g in analysis.mandatoryGroups) _describeGroup(g)];
-  final fives = analysis.declinableFives;
-  if (fives != null) {
-    final mandatoryPoints = analysis.mandatoryGroups.fold<int>(
-      0,
-      (sum, g) => sum + g.points,
-    );
-    final perDie = fives.points ~/ fives.diceCount;
-    final keptFives = (roundPoints - mandatoryPoints) ~/ perDie;
-    if (keptFives > 0) {
-      parts.add(
-        _describeGroup(
-          ScoringGroup(
-            value: 5,
-            diceCount: keptFives,
-            points: keptFives * perDie,
-          ),
-        ),
-      );
-    }
-  }
-  return parts.join(' et ');
-}
-
-/// Une entrée horodatée du journal de partie (voir [_GameScreenState._log]),
-/// rattachée au joueur concerné (pour sa pastille, voir [PlayerAvatarWidget]).
-///
-/// [barredScore] n'est renseigné que pour les entrées qui barrent une ligne
-/// de grille — collision de score, ou craque qui barre la ligne courante :
-/// ce score s'affiche alors biffé au milieu du message (voir
-/// [_GameScreenState._buildLogWhatCell]), encadré par [text] devant et, selon
-/// le cas, la pastille du joueur barré ([barredPlayerName]) ou le repli de
-/// score ([textAfterBarredScore]) derrière.
-class _LogEntry {
-  final DateTime timestamp;
-  final String playerName;
-  final String text;
-  final int? barredScore;
-  final String? barredPlayerName;
-  final String? textAfterBarredScore;
-
-  const _LogEntry(this.timestamp, this.playerName, this.text)
-    : barredScore = null,
-      barredPlayerName = null,
-      textAfterBarredScore = null;
-
-  const _LogEntry.scoreBarred(
-    this.timestamp,
-    this.playerName,
-    this.text,
-    this.barredPlayerName,
-    this.barredScore,
-  ) : textAfterBarredScore = null;
-
-  const _LogEntry.bustBarred(
-    this.timestamp,
-    this.playerName,
-    this.text,
-    this.barredScore,
-    this.textAfterBarredScore,
-  ) : barredPlayerName = null;
-}
-
-/// Résumé d'un lancer résolu tel qu'affiché dans le journal, à partir de son
-/// analyse et de l'état de tour obtenu APRÈS la décision de garde. Partagé
-/// entre les deux moments où ce résumé peut être produit (voir
-/// [_GameScreenState._maybeLogGainEarly] et [_logEntriesForStep]) : il doit
-/// être écrit exactement pareil dans les deux cas.
-String _describeRollGain(
-  AppLocalizations l10n,
-  RollAnalysis analysis, {
-  required int bankedScoreBefore,
-  required TurnState afterKeep,
-}) {
-  final roundPoints = afterKeep.bankedScore - bankedScoreBefore;
-  final kept = _describeKeptDice(analysis, roundPoints);
-  return afterKeep.mustContinue
-      ? l10n.logRollGainHotDiceMessage(kept, roundPoints, afterKeep.bankedScore)
-      : l10n.logRollGainMessage(
-          kept,
-          roundPoints,
-          afterKeep.diceToRoll,
-          afterKeep.bankedScore,
-        );
-}
-
-/// Entrées de journal annonçant un craque — précédé des points qu'il fait
-/// perdre — et sa conséquence réelle sur la grille : un petit trait sur la
-/// ligne courante, son barrage avec repli sur le score précédent, ou rien du
-/// tout à 0 (rien à sanctionner sous le plancher). [Player.applyBust] étant pure, cette conséquence se calcule
-/// d'avance, avant même que le moteur ne l'applique — ce qu'il ne fait qu'une
-/// fois le craque acquitté (voir [GameEngine.endBustedTurn]), bien après que
-/// le message doive s'afficher.
-List<_LogEntry> _bustLogEntries(
-  GameEngine engine,
-  TurnState turn, {
-  required AppLocalizations l10n,
-  required DateTime at,
-}) {
-  final before = engine.currentPlayer;
-  final after = before.applyBust();
-  // Les points perdus en tête, les mêmes que ceux de la popup de craque (voir
-  // [bustedHandScore]) : l'historique dit ce que le craque a coûté.
-  final lost = bustedHandScore(turn);
-  final entries = <_LogEntry>[
-    if (identical(after, before))
-      _LogEntry(at, before.name, l10n.logBustMessage(lost))
-    else if (after.hasTiret && !before.hasTiret)
-      _LogEntry(at, before.name, l10n.logBustTiretMessage(lost, before.totalScore))
-    else
-      _LogEntry.bustBarred(
-        at,
-        before.name,
-        l10n.logBustBarredPrefix(lost),
-        before.totalScore,
-        l10n.logBustBarredReturnMessage(after.totalScore),
-      ),
-  ];
-  final explanation = _bustReasonExplanation(l10n, turn.bustReason);
-  if (explanation != null) {
-    entries.add(_LogEntry(at, before.name, explanation));
-  }
-  return entries;
-}
-
-/// Phrase expliquant pourquoi le tour a craqué, quand la cause n'est pas le
-/// craque ordinaire (aucun dé marquant) qui se passe de commentaire.
-String? _bustReasonExplanation(AppLocalizations l10n, BustReason? reason) {
-  return switch (reason) {
-    BustReason.exceedsTarget => l10n.bustExceedsTarget,
-    BustReason.fullHandAtTarget => l10n.bustFullHandAtTarget,
-    BustReason.noScore || null => null,
-  };
-}
-
-String _formatLogTime(DateTime t) =>
-    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}:${t.second.toString().padLeft(2, '0')}';
-
-/// Dérive 0 à N entrées de journal pour la transition [previous] -> [next]
-/// (un pas de la partie principale, humain, IA ou rejoué) : pure fonction
-/// d'état, sans dépendance à comment cette transition a été obtenue — utilisée
-/// aussi bien pour le suivi en direct (voir `ref.listen` dans `build()`) que
-/// pour reconstruire tout l'historique d'une partie reprise (voir
-/// `_seedLogFromHistory`, qui rejoue `GameNotifier.actions` depuis zéro).
-///
-/// [includeBust] contrôle si un craque fraîchement détecté génère lui-même
-/// son entrée ici : en direct, le craque est plutôt logué au moment de sa
-/// révélation visuelle (voir `_scheduleBustRevealIfNeeded`), pour rester
-/// synchrone avec le suspense déjà à l'écran — mais lors d'une reconstruction
-/// d'historique, il n'y a pas d'animation à attendre, donc `true`.
-///
-/// [includeGain] joue le même rôle pour le résumé du lancer : quand le joueur
-/// n'avait aucune décision à prendre dessus, il a déjà été ajouté au journal
-/// dès l'immobilisation des dés (voir
-/// `_GameScreenState._maybeLogGainEarly`), bien avant la transition qui
-/// applique enfin la garde — il ne faut alors pas l'ajouter une seconde fois.
-List<_LogEntry> _logEntriesForStep(
-  GameEngine? previous,
-  GameEngine next, {
-  required AppLocalizations l10n,
-  required DateTime at,
-  required bool includeBust,
-  required bool includeGain,
-}) {
-  final entries = <_LogEntry>[];
-
-  // Prise de mise (banquage réussi) : GameEngine.activeTurn ne devient jamais
-  // null en dehors d'un banquage réussi (bank(), ou l'exception de la quinte
-  // d'as dans applyKeep(), qui banque dans la MÊME transition que la
-  // décision de garde) ou d'endBustedTurn() — et `!prevActiveTurn.busted`
-  // exclut ce dernier (il exige toujours un tour déjà craqué en entrée). Un
-  // tour sain qui se termine ainsi ne peut donc être qu'une mise prise avec
-  // succès. Détecté avant la collision de score ci-dessous, pour que le
-  // message apparaisse en premier dans le journal (la collision en est une
-  // conséquence directe).
-  final prevActiveTurn = previous?.activeTurn;
-  if (prevActiveTurn != null && !prevActiveTurn.busted && next.activeTurn == null) {
-    entries.add(
-      _LogEntry(
-        at,
-        previous!.currentPlayer.name,
-        l10n.logBankedMessage(
-          // Différence de score plutôt que prevActiveTurn.bankedScore : dans
-          // le cas normal (deux actions séparées, garde puis banque) les deux
-          // valent pareil, mais l'exception de la quinte d'as applique la
-          // garde ET banque dans la MÊME transition — prevActiveTurn est
-          // alors encore la main EN ATTENTE de décision (bankedScore pas
-          // encore mis à jour), et lire ce champ sous-évaluerait le gain.
-          next.players[previous.currentPlayerIndex].totalScore -
-              previous.players[previous.currentPlayerIndex].totalScore,
-          // Grille déjà à jour dans `next` : le joueur qui vient de banquer
-          // reste à son index (une fin de partie ne fait pas tourner la
-          // main, voir GameEngine._advance).
-          next.players[previous.currentPlayerIndex].totalScore,
-        ),
-      ),
-    );
-  }
-
-  // Collision de score (voir GameEngine.bank()) : un autre joueur que celui
-  // qui vient de banquer se retrouve barré si son score égalait exactement
-  // le nouveau total. bank() ne fait rien d'autre à la grille des AUTRES
-  // joueurs (aucune ligne ajoutée/retirée) : une ligne qui passe de
-  // non-barrée à barrée au même indice ne peut être que cette collision.
-  // Indépendant de l'état du tour suivant (nextTurn), donc détecté avant le
-  // guard ci-dessous.
-  if (previous != null) {
-    for (var i = 0; i < next.players.length; i++) {
-      final prevGrid = previous.players[i].grid;
-      final nextGrid = next.players[i].grid;
-      for (var idx = 0; idx < prevGrid.length && idx < nextGrid.length; idx++) {
-        if (!prevGrid[idx].isBarred && nextGrid[idx].isBarred) {
-          entries.add(
-            _LogEntry.scoreBarred(
-              at,
-              previous.currentPlayer.name,
-              l10n.logScoreCollisionMessage,
-              next.players[i].name,
-              nextGrid[idx].value,
-            ),
-          );
-        }
-      }
-    }
-  }
-
-  final nextTurn = next.activeTurn;
-  if (nextTurn == null) return entries;
-  final prevTurn = previous?.activeTurn;
-  final playerName = next.currentPlayer.name;
-
-  // Reprise de la main laissée par le joueur précédent : un tour qui démarre
-  // avec un score déjà acquis ne peut venir que de là (voir
-  // GameEngine.startTurn, où une main neuve part toujours de zéro, et bank(),
-  // seule à transmettre un inheritedScore — toujours non nul, puisqu'il faut
-  // au moins 200 pour banquer).
-  if (previous != null && prevTurn == null && nextTurn.bankedScore > 0) {
-    entries.add(
-      _LogEntry(at, playerName, l10n.logResumedHandMessage(nextTurn.bankedScore)),
-    );
-  }
-
-  // Une décision de garde vient d'être appliquée sur le lancer précédent
-  // (`prevTurn!.busted` exclut un `prevTurn` qui serait un craque déjà
-  // révolu dont le `pendingRoll` traînerait encore — jamais un vrai choix).
-  // Une seule entrée résume tout le lancer : dés gardés, points marqués, ce
-  // qu'il reste à relancer (ou "main pleine"), et le total de la main — pas
-  // d'entrée séparée pour le nombre de dés à lancer ni pour la main pleine,
-  // qui feraient double emploi avec celle-ci.
-  if (includeGain &&
-      prevTurn?.pendingRoll != null &&
-      !prevTurn!.busted &&
-      nextTurn.pendingRoll == null &&
-      !nextTurn.busted) {
-    entries.add(
-      _LogEntry(
-        at,
-        playerName,
-        _describeRollGain(
-          l10n,
-          prevTurn.pendingRoll!,
-          bankedScoreBefore: prevTurn.bankedScore,
-          afterKeep: nextTurn,
-        ),
-      ),
-    );
-  }
-
-  if (includeBust && nextTurn.busted && !(prevTurn?.busted ?? false)) {
-    entries.addAll(_bustLogEntries(next, nextTurn, l10n: l10n, at: at));
-  }
-
-  return entries;
-}
-
 /// [replayMode] : rejeu spectateur d'un run archivé (voir
 /// `GameNotifier.startGameReplay`) — écran entièrement inerte
 /// (`AbsorbPointer`), avance seul (vitesse x1/x2/x4, [ReplaySpeedControl])
@@ -589,13 +285,13 @@ class _GameScreenState extends ConsumerState<GameScreen>
   Timer? _previewFrameTimer;
 
   /// Journal de partie : horodaté, affiché du plus récent au plus ancien
-  /// (voir [_buildGameLog]). Rempli au montage par rejeu de l'historique déjà
+  /// (voir [GameLogView]). Rempli au montage par rejeu de l'historique déjà
   /// persisté (voir [_seedLogFromHistory]), puis tenu à jour en direct par
-  /// comparaison d'état (voir [_logEntriesForStep], appelée depuis
+  /// comparaison d'état (voir [logEntriesForStep], appelée depuis
   /// `ref.listen` dans `build()`) — état local à l'écran, jamais écrit dans
   /// [GameNotifier] : dérivé du même journal d'actions que celui déjà
   /// persisté dans le `.run`, pas dupliqué.
-  final List<_LogEntry> _log = [];
+  final List<GameLogEntry> _log = [];
 
   /// Change à chaque modification de [_log] : l'Historique ouvert en panneau
   /// (partie en ligne, voir [_openHistory]) se redessine sur ce signal.
@@ -609,7 +305,6 @@ class _GameScreenState extends ConsumerState<GameScreen>
   /// La dernière émotion déjà montrée (voir `onlineEmotesProvider`) : celles
   /// d'avant l'ouverture de l'écran vont à l'Historique, pas en bulle.
   int _lastEmoteId = -1;
-  final ScrollController _logScrollController = ScrollController();
 
   Object? _bustKeyBeingRevealed;
   bool _bustRevealed = false;
@@ -800,7 +495,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
 
     final record = notifier.gameRecord;
     final l10n = AppLocalizations.of(context);
-    final entries = <_LogEntry>[];
+    final entries = <GameLogEntry>[];
     if (record != null) {
       replayGame(
         record.setup,
@@ -808,7 +503,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
         notifier.replayAppliedActions,
         onGameAction: (previous, next, action) {
           entries.addAll(
-            _logEntriesForStep(
+            logEntriesForStep(
               previous,
               next,
               l10n: l10n,
@@ -858,14 +553,13 @@ class _GameScreenState extends ConsumerState<GameScreen>
       timer.cancel();
     }
     _logRevision.dispose();
-    _logScrollController.dispose();
     super.dispose();
   }
 
   /// Ajoute une entrée au journal (le plus récent apparaît en premier, voir
-  /// [_buildGameLog] — pas d'auto-scroll nécessaire, une nouvelle entrée
+  /// [GameLogView] — pas d'auto-scroll nécessaire, une nouvelle entrée
   /// apparaît directement en haut, déjà visible).
-  void _appendLog(_LogEntry entry) {
+  void _appendLog(GameLogEntry entry) {
     setState(() => _log.add(entry));
     _logRevision.value++;
   }
@@ -906,14 +600,14 @@ class _GameScreenState extends ConsumerState<GameScreen>
     if (seed == null || originalSetup == null || actions.isEmpty) return;
 
     final l10n = AppLocalizations.of(context);
-    final entries = <_LogEntry>[];
+    final entries = <GameLogEntry>[];
     replayGame(
       originalSetup,
       seed,
       actions,
       onGameAction: (previous, next, action) {
         entries.addAll(
-          _logEntriesForStep(
+          logEntriesForStep(
             previous,
             next,
             l10n: l10n,
@@ -962,11 +656,11 @@ class _GameScreenState extends ConsumerState<GameScreen>
     return index;
   }
 
-  _LogEntry? _emoteLogEntry(EmoteEvent event) {
+  GameLogEntry? _emoteLogEntry(EmoteEvent event) {
     final index = _emotePlayerIndex(event);
     if (index == null) return null;
     final l10n = AppLocalizations.of(context);
-    return _LogEntry(event.at, ref.read(gameProvider)!.players[index].name, emoteText(l10n, event.emote, event.phrase));
+    return GameLogEntry(event.at, ref.read(gameProvider)!.players[index].name, emoteText(l10n, event.emote, event.phrase));
   }
 
   /// Une émotion vient d'arriver : sa bulle sur la ligne du joueur, le temps
@@ -989,19 +683,11 @@ class _GameScreenState extends ConsumerState<GameScreen>
   /// L'historique de la partie, en panneau déroulé depuis la barre du bas (voir
   /// [_historyBar]) : le journal, tenu à jour tant qu'il est ouvert.
   void _openHistory(AvatarSet avatars) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (sheetContext) => SizedBox(
-        height: MediaQuery.of(sheetContext).size.height * 0.6,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: ValueListenableBuilder<int>(
-            valueListenable: _logRevision,
-            builder: (_, _, _) => _buildGameLog(avatars),
-          ),
-        ),
+    showGameLogSheet(
+      context,
+      (_) => ValueListenableBuilder<int>(
+        valueListenable: _logRevision,
+        builder: (_, _, _) => GameLogView(entries: _log, avatars: avatars),
       ),
     );
   }
@@ -1075,7 +761,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
   /// déterminé au moment où le résultat s'affiche : attendre le clic (ou le
   /// délai du mode auto) ne ferait que le retarder sans rien apprendre de
   /// plus. Dans le cas contraire, il reste ajouté au moment de l'action, une
-  /// fois le choix tranché (voir [_logEntriesForStep]).
+  /// fois le choix tranché (voir [logEntriesForStep]).
   void _maybeLogGainEarly(RollAnalysis pendingRoll) {
     final engine = ref.read(gameProvider);
     final turn = engine?.activeTurn;
@@ -1097,10 +783,10 @@ class _GameScreenState extends ConsumerState<GameScreen>
 
     _gainLoggedForRoll = pendingRoll;
     _appendLog(
-      _LogEntry(
+      GameLogEntry(
         DateTime.now(),
         engine.currentPlayer.name,
-        _describeRollGain(
+        describeRollGain(
           AppLocalizations.of(context),
           pendingRoll,
           bankedScoreBefore: turn.bankedScore,
@@ -1169,7 +855,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
     if (widget.replayMode && !identical(ref.read(gameProvider), engine)) return;
     final l10n = AppLocalizations.of(context);
     final rightHanded = ref.read(currentSeatRightHandedProvider);
-    final explanation = _bustReasonExplanation(l10n, turn.bustReason);
+    final explanation = bustReasonExplanation(l10n, turn.bustReason);
     final bustDice = [
       for (final batch in _keptDiceByRoll(turn.keptDiceThisTurn)) _PopupDiceGroup.kept(batch),
       if (turn.pendingRoll case final rolled?)
@@ -1326,7 +1012,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
   /// [_buildBustedView]), dont la présence changeait la forme de l'écran
   /// selon la raison du craque.
   void _logBust(GameEngine engine, TurnState turn) {
-    for (final entry in _bustLogEntries(
+    for (final entry in bustLogEntries(
       engine,
       turn,
       l10n: AppLocalizations.of(context),
@@ -1537,7 +1223,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
       for (var i = 0; i < next.length; i++) {
         final was = previous != null && i < previous.length && previous[i].bot;
         if (next[i].bot && !was) {
-          _appendLog(_LogEntry(DateTime.now(), next[i].name, AppLocalizations.of(context).logPlayerReplacedByBot));
+          _appendLog(GameLogEntry(DateTime.now(), next[i].name, AppLocalizations.of(context).logPlayerReplacedByBot));
         }
       }
     });
@@ -1622,7 +1308,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
       final gainAlreadyLogged =
           _gainLoggedForRoll != null &&
           identical(previous?.activeTurn?.pendingRoll, _gainLoggedForRoll);
-      for (final entry in _logEntriesForStep(
+      for (final entry in logEntriesForStep(
         previous,
         next,
         l10n: AppLocalizations.of(context),
@@ -3167,111 +2853,6 @@ class _GameScreenState extends ConsumerState<GameScreen>
           children: children,
         );
       },
-    );
-  }
-
-  /// Journal de partie : lecture seule, horodaté, du plus récent (en haut) au
-  /// plus ancien — pas besoin de gérer le défilement, une nouvelle entrée
-  /// apparaît directement en haut, déjà dans la zone visible.
-  /// Colonnes "qui / quand / quoi" (voir [_buildGameLog]) : largeurs fixes
-  /// pour "qui" (pastille) et "quand" (heure), le reste à "quoi" (message, qui
-  /// enchaîne sur plusieurs lignes si besoin plutôt que d'être tronqué).
-  static const _logWhoColumnWidth = 26.0;
-  static const _logWhenColumnWidth = 52.0;
-
-  /// Cellule "quoi" d'une ligne de journal : texte simple, sauf pour une
-  /// entrée de collision de score ([_LogEntry.scoreBarred]), qui affiche en
-  /// plus le score barré (barré visuellement) suivi de la pastille du joueur
-  /// concerné.
-  /// [oneLine] : sur une seule ligne, coupée au besoin (l'aperçu de la barre
-  /// d'historique, voir [_historyBar]).
-  Widget _buildLogWhatCell(_LogEntry entry, AvatarSet avatars, {bool oneLine = false}) {
-    final maxLines = oneLine ? 1 : null;
-    final overflow = oneLine ? TextOverflow.ellipsis : null;
-    if (entry.barredScore == null) {
-      return Text(': ${entry.text}', style: const TextStyle(fontSize: 13), maxLines: maxLines, overflow: overflow);
-    }
-    return Text.rich(
-      maxLines: maxLines,
-      overflow: overflow,
-      TextSpan(
-        style: TextStyle(fontSize: 13, color: TableColors.of(context).plain),
-        children: [
-          TextSpan(text: ': ${entry.text} '),
-          TextSpan(
-            text: '${entry.barredScore}',
-            style: const TextStyle(decoration: TextDecoration.lineThrough),
-          ),
-          if (entry.barredPlayerName != null) ...[
-            const WidgetSpan(child: SizedBox(width: 4)),
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: avatars.of(entry.barredPlayerName!, size: 16),
-            ),
-          ],
-          if (entry.textAfterBarredScore != null)
-            TextSpan(text: ' ${entry.textAfterBarredScore}'),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildGameLog(AvatarSet avatars) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        border: Border.all(color: Theme.of(context).colorScheme.outline),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: _log.isEmpty
-          ? Center(
-              child: Text('—', style: TextStyle(color: TableColors.of(context).muted)),
-            )
-          : Scrollbar(
-              controller: _logScrollController,
-              thumbVisibility: true,
-              thickness: 3,
-              child: SingleChildScrollView(
-                controller: _logScrollController,
-                child: Table(
-                  defaultVerticalAlignment: TableCellVerticalAlignment.top,
-                  columnWidths: const {
-                    0: FixedColumnWidth(_logWhoColumnWidth),
-                    1: FixedColumnWidth(_logWhenColumnWidth),
-                    2: FlexColumnWidth(),
-                  },
-                  children: [
-                    // Le plus récent en haut (voir la doc de classe) : on
-                    // parcourt _log à l'envers plutôt que de le retourner
-                    // (évite une copie à chaque rebuild).
-                    for (var i = _log.length - 1; i >= 0; i--)
-                      TableRow(
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 3),
-                            child: avatars.of(_log[i].playerName, size: 18),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 3),
-                            child: Text(
-                              _formatLogTime(_log[i].timestamp),
-                              style: TextStyle(
-                                color: TableColors.of(context).muted,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 3),
-                            child: _buildLogWhatCell(_log[i], avatars),
-                          ),
-                        ],
-                      ),
-                  ],
-                ),
-              ),
-            ),
     );
   }
 
