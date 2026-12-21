@@ -182,6 +182,7 @@
   "logScoreCollisionMessage": "Poäng struken:",
   "logRollGainMessage": "{kept}: {gain}, {count, plural, one{{count} tärning} other{{count} tärningar}} => {total} p",
   "logRollGainHotDiceMessage": "{kept}: {gain}, heta tärningar => {total} p",
+  "logRollOvershootMessage": "{kept}: {gain} => {total} p, alltså {score} totalt",
   "logBankedMessage": "{score} p noterade => {total} p",
   "logResumedHandMessage": "{score} p övertagna",
   "logBustMessage": "{lost}: Bom!",

@@ -150,6 +150,10 @@ List<GameLogEntry> bustLogEntries(
   // [bustedHandScore]) : l'historique dit ce que le craque a coûté.
   final lost = bustedHandScore(turn);
   final entries = <GameLogEntry>[
+    // Un lancer qui marque mais fait craquer (dépassement de 10000, main pleine
+    // pile sur 10000) : son résumé d'abord, sans quoi rien ne dit ce qui a
+    // conduit au craque. Le craque ordinaire (aucun dé marquant) s'en passe.
+    ?_bustingRollSummary(l10n, before.totalScore, turn, at: at, playerName: before.name),
     if (identical(after, before))
       GameLogEntry(at, before.name, l10n.logBustMessage(lost))
     else if (after.hasTiret && !before.hasTiret)
@@ -168,6 +172,30 @@ List<GameLogEntry> bustLogEntries(
     entries.add(GameLogEntry(at, before.name, explanation));
   }
   return entries;
+}
+
+/// Le résumé du lancer qui a fait craquer un tour alors qu'il marquait (voir
+/// [BustReason]) : les dés qu'il aurait fallu garder au minimum
+/// ([minimumUnavoidableGain]), leurs points et le total de la main — puis, pour
+/// un dépassement, le total qu'aurait eu le joueur. Nul pour un craque ordinaire.
+GameLogEntry? _bustingRollSummary(
+  AppLocalizations l10n,
+  int playerScore,
+  TurnState turn, {
+  required DateTime at,
+  required String playerName,
+}) {
+  final roll = turn.pendingRoll;
+  if (roll == null) return null;
+  final gain = minimumUnavoidableGain(roll);
+  final kept = describeKeptDice(roll, gain);
+  final handTotal = turn.bankedScore + gain;
+  final text = switch (turn.bustReason) {
+    BustReason.exceedsTarget => l10n.logRollOvershootMessage(kept, gain, handTotal, playerScore + handTotal),
+    BustReason.fullHandAtTarget => l10n.logRollGainHotDiceMessage(kept, gain, handTotal),
+    BustReason.noScore || null => null,
+  };
+  return text == null ? null : GameLogEntry(at, playerName, text);
 }
 
 /// Phrase expliquant pourquoi le tour a craqué, quand la cause n'est pas le

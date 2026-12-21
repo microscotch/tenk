@@ -182,6 +182,7 @@
   "logScoreCollisionMessage": "Зачеркнат резултат:",
   "logRollGainMessage": "{kept}: {gain}, {count, plural, one{{count} зар} other{{count} зара}} => {total} т.",
   "logRollGainHotDiceMessage": "{kept}: {gain}, горещи зарове => {total} т.",
+  "logRollOvershootMessage": "{kept}: {gain} => {total} т., т.е. {score} общо",
   "logBankedMessage": "{score} т. записани => {total} т.",
   "logResumedHandMessage": "{score} т. поети",
   "logBustMessage": "{lost}: Изгоря!",

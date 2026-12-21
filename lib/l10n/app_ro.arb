@@ -182,6 +182,7 @@
   "logScoreCollisionMessage": "Scor tăiat:",
   "logRollGainMessage": "{kept}: {gain}, {count, plural, one{{count} zar} few{{count} zaruri} other{{count} de zaruri}} => {total} pct",
   "logRollGainHotDiceMessage": "{kept}: {gain}, zaruri fierbinți => {total} pct",
+  "logRollOvershootMessage": "{kept}: {gain} => {total} pct, adică {score} în total",
   "logBankedMessage": "{score} pct încasate => {total} pct",
   "logResumedHandMessage": "{score} pct reluate",
   "logBustMessage": "{lost}: Ai ars!",

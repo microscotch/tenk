@@ -182,6 +182,7 @@
   "logScoreCollisionMessage": "Score crossed out:",
   "logRollGainMessage": "{kept}: {gain}, {count, plural, one{{count} die} other{{count} dice}} => {total} pts",
   "logRollGainHotDiceMessage": "{kept}: {gain}, hot dice => {total} pts",
+  "logRollOvershootMessage": "{kept}: {gain} => {total} pts, i.e. {score} in all",
   "logBankedMessage": "{score} pts banked => {total} pts",
   "logResumedHandMessage": "{score} pts taken over",
   "logBustMessage": "{lost}: Busted!",

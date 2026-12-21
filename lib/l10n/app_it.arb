@@ -182,6 +182,7 @@
   "logScoreCollisionMessage": "Punteggio cancellato:",
   "logRollGainMessage": "{kept}: {gain}, {count, plural, one{{count} dado} other{{count} dadi}} => {total} pt",
   "logRollGainHotDiceMessage": "{kept}: {gain}, dadi bollenti => {total} pt",
+  "logRollOvershootMessage": "{kept}: {gain} => {total} pt, cioè {score} in totale",
   "logBankedMessage": "{score} pt incassati => {total} pt",
   "logResumedHandMessage": "{score} pt ripresi",
   "logBustMessage": "{lost}: Sballato!",

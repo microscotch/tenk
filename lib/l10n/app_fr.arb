@@ -404,6 +404,17 @@
     }
   },
 
+  "logRollOvershootMessage": "{kept} : {gain} => {total} pts, soit {score} au total",
+  "@logRollOvershootMessage": {
+    "description": "Entrée du journal de partie résumant le lancer qui fait dépasser 10000, juste avant l'annonce du craque : dés que le joueur aurait dû garder au minimum, points de ce lancer, total de la main, puis le total qu'il aurait atteint.",
+    "placeholders": {
+      "kept": {"type": "String"},
+      "gain": {"type": "int"},
+      "total": {"type": "int"},
+      "score": {"type": "int"}
+    }
+  },
+
   "logBankedMessage": "{score} pts sont pris => {total} pts",
   "@logBankedMessage": {
     "description": "Entrée du journal de partie quand le joueur prend la mise (banque sa main) : score encaissé, puis son nouveau score total.",

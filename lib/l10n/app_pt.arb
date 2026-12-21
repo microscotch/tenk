@@ -182,6 +182,7 @@
   "logScoreCollisionMessage": "Pontuação riscada:",
   "logRollGainMessage": "{kept}: {gain}, {count, plural, one{{count} dado} other{{count} dados}} => {total} pts",
   "logRollGainHotDiceMessage": "{kept}: {gain}, dados quentes => {total} pts",
+  "logRollOvershootMessage": "{kept}: {gain} => {total} pts, ou seja {score} no total",
   "logBankedMessage": "{score} pts arrecadados => {total} pts",
   "logResumedHandMessage": "{score} pts retomados",
   "logBustMessage": "{lost}: Rebentou!",

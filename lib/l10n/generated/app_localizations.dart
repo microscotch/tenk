@@ -794,6 +794,12 @@ abstract class AppLocalizations {
   /// **'{kept} : {gain}, main pleine => {total} pts'**
   String logRollGainHotDiceMessage(String kept, int gain, int total);
 
+  /// Entrée du journal de partie résumant le lancer qui fait dépasser 10000, juste avant l'annonce du craque : dés que le joueur aurait dû garder au minimum, points de ce lancer, total de la main, puis le total qu'il aurait atteint.
+  ///
+  /// In fr, this message translates to:
+  /// **'{kept} : {gain} => {total} pts, soit {score} au total'**
+  String logRollOvershootMessage(String kept, int gain, int total, int score);
+
   /// Entrée du journal de partie quand le joueur prend la mise (banque sa main) : score encaissé, puis son nouveau score total.
   ///
   /// In fr, this message translates to:

@@ -425,6 +425,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String logRollOvershootMessage(String kept, int gain, int total, int score) {
+    return '$kept : $gain => $total pts, soit $score au total';
+  }
+
+  @override
   String logBankedMessage(int score, int total) {
     return '$score pts sont pris => $total pts';
   }

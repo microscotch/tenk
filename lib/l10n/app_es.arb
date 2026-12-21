@@ -182,6 +182,7 @@
   "logScoreCollisionMessage": "Puntuación tachada:",
   "logRollGainMessage": "{kept}: {gain}, {count, plural, one{{count} dado} other{{count} dados}} => {total} ptos",
   "logRollGainHotDiceMessage": "{kept}: {gain}, dados calientes => {total} ptos",
+  "logRollOvershootMessage": "{kept}: {gain} => {total} ptos, o sea {score} en total",
   "logBankedMessage": "{score} ptos anotados => {total} ptos",
   "logResumedHandMessage": "{score} ptos retomados",
   "logBustMessage": "{lost}: ¡Te has pasado!",

@@ -182,6 +182,7 @@
   "logScoreCollisionMessage": "Pisteet yliviivattu:",
   "logRollGainMessage": "{kept}: {gain}, {count, plural, one{{count} noppa} other{{count} noppaa}} => {total} p",
   "logRollGainHotDiceMessage": "{kept}: {gain}, kuumat nopat => {total} p",
+  "logRollOvershootMessage": "{kept}: {gain} => {total} p, eli yhteensä {score}",
   "logBankedMessage": "{score} p kirjattu => {total} p",
   "logResumedHandMessage": "{score} p otettu haltuun",
   "logBustMessage": "{lost}: Meni pieleen!",

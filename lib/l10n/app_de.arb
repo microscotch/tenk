@@ -182,6 +182,7 @@
   "logScoreCollisionMessage": "Punktzahl gestrichen:",
   "logRollGainMessage": "{kept}: {gain}, {count, plural, one{{count} Würfel} other{{count} Würfel}} => {total} Pkt.",
   "logRollGainHotDiceMessage": "{kept}: {gain}, heiße Würfel => {total} Pkt.",
+  "logRollOvershootMessage": "{kept}: {gain} => {total} Pkt., also {score} insgesamt",
   "logBankedMessage": "{score} Pkt. eingelöst => {total} Pkt.",
   "logResumedHandMessage": "{score} Pkt. übernommen",
   "logBustMessage": "{lost}: Fehlwurf!",
