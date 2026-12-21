@@ -11,6 +11,13 @@ enum DiceColorMode { uniform, varied }
 /// le même pour tous les lancers.
 enum DiceSoundMode { realistic, synthetic }
 
+/// Le rendu des dés : en vrai 3D (flutter_scene), dessiné en 2D (la même
+/// animation, plus sobre, beaucoup moins gourmande en batterie), ou au choix
+/// de l'appareil (`auto` : la 2D sur un téléphone modeste, voir
+/// `isModestAndroidDevice`). Écrites par leur nom dans les préférences : ne
+/// pas les renommer.
+enum DiceRendering { auto, threeD, flat }
+
 /// La boucle jouée en musique de fond. Les valeurs sont écrites par leur nom
 /// dans les préférences : ne pas les renommer.
 enum MusicTrack {
@@ -54,6 +61,9 @@ class AppSettings {
   final int autoActionDelayMs;
   final DiceColorMode diceColorMode;
   final DiceSoundMode diceSoundMode;
+
+  /// Le rendu des dés ; `auto` par défaut (voir [DiceRendering]).
+  final DiceRendering diceRendering;
 
   /// Désactivée par défaut : la musique n'est lancée que si l'utilisateur la
   /// demande.
@@ -124,6 +134,7 @@ class AppSettings {
     this.autoActionDelayMs = 2000,
     this.diceColorMode = DiceColorMode.uniform,
     this.diceSoundMode = DiceSoundMode.realistic,
+    this.diceRendering = DiceRendering.auto,
     this.musicEnabled = false,
     this.musicTrack = MusicTrack.nextToYou,
     this.soundEffectsEnabled = true,
@@ -150,6 +161,7 @@ class AppSettings {
     int? autoActionDelayMs,
     DiceColorMode? diceColorMode,
     DiceSoundMode? diceSoundMode,
+    DiceRendering? diceRendering,
     bool? musicEnabled,
     MusicTrack? musicTrack,
     bool? soundEffectsEnabled,
@@ -172,6 +184,7 @@ class AppSettings {
       autoActionDelayMs: autoActionDelayMs ?? this.autoActionDelayMs,
       diceColorMode: diceColorMode ?? this.diceColorMode,
       diceSoundMode: diceSoundMode ?? this.diceSoundMode,
+      diceRendering: diceRendering ?? this.diceRendering,
       musicEnabled: musicEnabled ?? this.musicEnabled,
       musicTrack: musicTrack ?? this.musicTrack,
       soundEffectsEnabled: soundEffectsEnabled ?? this.soundEffectsEnabled,
@@ -201,6 +214,7 @@ const _keyBustPopupTimerSeconds = 'settings.bustPopupTimerSeconds';
 const _keyAutoActionDelayMs = 'settings.autoActionDelayMs';
 const _keyDiceColorMode = 'settings.diceColorMode';
 const _keyDiceSoundMode = 'settings.diceSoundMode';
+const _keyDiceRendering = 'settings.diceRendering';
 const _keyMusicEnabled = 'settings.musicEnabled';
 const _keyMusicTrack = 'settings.musicTrack';
 const _keySoundEffectsEnabled = 'settings.soundEffectsEnabled';
@@ -242,6 +256,8 @@ class SettingsNotifier extends Notifier<AppSettings> {
         autoActionDelayMs: prefs.getInt(_keyAutoActionDelayMs) ?? 2000,
         diceColorMode: prefs.getString(_keyDiceColorMode) == 'varied' ? DiceColorMode.varied : DiceColorMode.uniform,
         diceSoundMode: prefs.getString(_keyDiceSoundMode) == 'synthetic' ? DiceSoundMode.synthetic : DiceSoundMode.realistic,
+        diceRendering: DiceRendering.values.where((r) => r.name == prefs.getString(_keyDiceRendering)).firstOrNull ??
+            DiceRendering.auto,
         musicEnabled: prefs.getBool(_keyMusicEnabled) ?? false,
         musicTrack: MusicTrack.values.where((t) => t.name == prefs.getString(_keyMusicTrack)).firstOrNull ??
             MusicTrack.nextToYou,
@@ -318,6 +334,11 @@ class SettingsNotifier extends Notifier<AppSettings> {
   void setDiceSoundMode(DiceSoundMode mode) {
     state = state.copyWith(diceSoundMode: mode);
     _save(_keyDiceSoundMode, mode.name);
+  }
+
+  void setDiceRendering(DiceRendering rendering) {
+    state = state.copyWith(diceRendering: rendering);
+    _save(_keyDiceRendering, rendering.name);
   }
 
   void setMusicEnabled(bool enabled) {

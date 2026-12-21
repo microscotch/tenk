@@ -562,6 +562,22 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsDiceVaried => 'Bunt gemischt';
 
   @override
+  String get settingsDiceRenderingLabel => 'Würfeldarstellung';
+
+  @override
+  String get settingsDiceRenderingAuto => 'Auto';
+
+  @override
+  String get settingsDiceRendering3d => '3D';
+
+  @override
+  String get settingsDiceRenderingFlat => '2D';
+
+  @override
+  String get settingsDiceRenderingHint =>
+      '2D schont den Akku. Auto wählt es auf einfachen Handys.';
+
+  @override
   String get settingsSoundsTitle => 'Sound';
 
   @override

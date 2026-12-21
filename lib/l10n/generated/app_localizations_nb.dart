@@ -559,6 +559,22 @@ class AppLocalizationsNb extends AppLocalizations {
   String get settingsDiceVaried => 'Blandet';
 
   @override
+  String get settingsDiceRenderingLabel => 'Visning av terningene';
+
+  @override
+  String get settingsDiceRenderingAuto => 'Auto';
+
+  @override
+  String get settingsDiceRendering3d => '3D';
+
+  @override
+  String get settingsDiceRenderingFlat => '2D';
+
+  @override
+  String get settingsDiceRenderingHint =>
+      '2D sparer batteri. Auto velger det på enkle telefoner.';
+
+  @override
   String get settingsSoundsTitle => 'Lyd';
 
   @override

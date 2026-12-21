@@ -559,6 +559,22 @@ class AppLocalizationsBg extends AppLocalizations {
   String get settingsDiceVaried => 'Разноцветни';
 
   @override
+  String get settingsDiceRenderingLabel => 'Изобразяване на заровете';
+
+  @override
+  String get settingsDiceRenderingAuto => 'Авто';
+
+  @override
+  String get settingsDiceRendering3d => '3D';
+
+  @override
+  String get settingsDiceRenderingFlat => '2D';
+
+  @override
+  String get settingsDiceRenderingHint =>
+      '2D пести батерията. Авто го избира на по-слабите телефони.';
+
+  @override
   String get settingsSoundsTitle => 'Звук';
 
   @override

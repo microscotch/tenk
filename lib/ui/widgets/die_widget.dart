@@ -80,12 +80,28 @@ class DieWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (Scene3DDie.isSupported) {
+    if (Scene3DDie.isSupported && !FlatDiceScope.of(context)) {
       return Scene3DDie(value: value, state: state, onTap: onTap, rollToken: rollToken, onRollEnd: onRollEnd, bodyColor: bodyColor, size: size, restSeed: restSeed);
     }
     return _TransformCubeDie(
         value: value, state: state, onTap: onTap, rollToken: rollToken, onRollEnd: onRollEnd, bodyColor: bodyColor, size: size, restSeed: restSeed);
   }
+}
+
+/// Dit aux [DieWidget] du dessous de se dessiner en 2D plutôt qu'en 3D (le
+/// réglage « Rendu des dés », voir `flatDiceProvider`), posé une fois à la
+/// racine de l'app. Sans lui, les dés restent en 3D quand l'appareil le permet :
+/// un dé reste donc utilisable hors de toute portée Riverpod.
+class FlatDiceScope extends InheritedWidget {
+  final bool flat;
+
+  const FlatDiceScope({super.key, required this.flat, required super.child});
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<FlatDiceScope>()?.flat ?? false;
+
+  @override
+  bool updateShouldNotify(FlatDiceScope oldWidget) => flat != oldWidget.flat;
 }
 
 /// Le mouvement d'un dé pendant un lancer, tiré au sort pour chaque dé à

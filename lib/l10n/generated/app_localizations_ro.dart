@@ -567,6 +567,22 @@ class AppLocalizationsRo extends AppLocalizations {
   String get settingsDiceVaried => 'Variată';
 
   @override
+  String get settingsDiceRenderingLabel => 'Afișarea zarurilor';
+
+  @override
+  String get settingsDiceRenderingAuto => 'Auto';
+
+  @override
+  String get settingsDiceRendering3d => '3D';
+
+  @override
+  String get settingsDiceRenderingFlat => '2D';
+
+  @override
+  String get settingsDiceRenderingHint =>
+      '2D economisește bateria. Auto îl alege pe telefoanele modeste.';
+
+  @override
   String get settingsSoundsTitle => 'Sunet';
 
   @override

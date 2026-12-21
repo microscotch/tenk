@@ -527,6 +527,21 @@
   "settingsDiceVaried": "Panachée",
   "@settingsDiceVaried": {"description": "Mode de couleur des dés : une couleur différente par dé."},
 
+  "settingsDiceRenderingLabel": "Rendu des dés",
+  "@settingsDiceRenderingLabel": {"description": "Réglage choisissant le rendu des dés, 3D ou 2D (section Dés)."},
+
+  "settingsDiceRenderingAuto": "Auto",
+  "@settingsDiceRenderingAuto": {"description": "Rendu des dés : 2D sur un téléphone modeste, 3D sinon."},
+
+  "settingsDiceRendering3d": "3D",
+  "@settingsDiceRendering3d": {"description": "Rendu des dés : toujours en 3D."},
+
+  "settingsDiceRenderingFlat": "2D",
+  "@settingsDiceRenderingFlat": {"description": "Rendu des dés : toujours en 2D, plus économe en batterie."},
+
+  "settingsDiceRenderingHint": "La 2D économise la batterie. Auto la choisit sur les téléphones modestes.",
+  "@settingsDiceRenderingHint": {"description": "Explication sous le choix du rendu des dés."},
+
   "settingsSoundsTitle": "Sons",
   "@settingsSoundsTitle": {"description": "Titre de la section réglages consacrée au son."},
 

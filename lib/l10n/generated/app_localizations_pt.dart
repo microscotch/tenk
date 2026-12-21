@@ -560,6 +560,22 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsDiceVaried => 'Variado';
 
   @override
+  String get settingsDiceRenderingLabel => 'Renderização dos dados';
+
+  @override
+  String get settingsDiceRenderingAuto => 'Auto';
+
+  @override
+  String get settingsDiceRendering3d => '3D';
+
+  @override
+  String get settingsDiceRenderingFlat => '2D';
+
+  @override
+  String get settingsDiceRenderingHint =>
+      'O 2D poupa bateria. Auto escolhe-o nos telemóveis modestos.';
+
+  @override
   String get settingsSoundsTitle => 'Som';
 
   @override

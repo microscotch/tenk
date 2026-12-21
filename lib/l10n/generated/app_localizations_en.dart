@@ -558,6 +558,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsDiceVaried => 'Mixed';
 
   @override
+  String get settingsDiceRenderingLabel => 'Dice rendering';
+
+  @override
+  String get settingsDiceRenderingAuto => 'Auto';
+
+  @override
+  String get settingsDiceRendering3d => '3D';
+
+  @override
+  String get settingsDiceRenderingFlat => '2D';
+
+  @override
+  String get settingsDiceRenderingHint =>
+      '2D saves battery. Auto picks it on modest phones.';
+
+  @override
   String get settingsSoundsTitle => 'Sound';
 
   @override

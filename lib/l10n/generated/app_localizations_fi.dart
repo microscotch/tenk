@@ -560,6 +560,22 @@ class AppLocalizationsFi extends AppLocalizations {
   String get settingsDiceVaried => 'Kirjava';
 
   @override
+  String get settingsDiceRenderingLabel => 'Noppien piirto';
+
+  @override
+  String get settingsDiceRenderingAuto => 'Auto';
+
+  @override
+  String get settingsDiceRendering3d => '3D';
+
+  @override
+  String get settingsDiceRenderingFlat => '2D';
+
+  @override
+  String get settingsDiceRenderingHint =>
+      '2D säästää akkua. Auto valitsee sen vaatimattomissa puhelimissa.';
+
+  @override
   String get settingsSoundsTitle => 'Äänet';
 
   @override

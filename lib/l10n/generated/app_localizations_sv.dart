@@ -560,6 +560,22 @@ class AppLocalizationsSv extends AppLocalizations {
   String get settingsDiceVaried => 'Blandad';
 
   @override
+  String get settingsDiceRenderingLabel => 'Tärningarnas återgivning';
+
+  @override
+  String get settingsDiceRenderingAuto => 'Auto';
+
+  @override
+  String get settingsDiceRendering3d => '3D';
+
+  @override
+  String get settingsDiceRenderingFlat => '2D';
+
+  @override
+  String get settingsDiceRenderingHint =>
+      '2D sparar batteri. Auto väljer det på enkla telefoner.';
+
+  @override
   String get settingsSoundsTitle => 'Ljud';
 
   @override

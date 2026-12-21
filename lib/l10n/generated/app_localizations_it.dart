@@ -561,6 +561,22 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingsDiceVaried => 'Variopinto';
 
   @override
+  String get settingsDiceRenderingLabel => 'Resa dei dadi';
+
+  @override
+  String get settingsDiceRenderingAuto => 'Auto';
+
+  @override
+  String get settingsDiceRendering3d => '3D';
+
+  @override
+  String get settingsDiceRenderingFlat => '2D';
+
+  @override
+  String get settingsDiceRenderingHint =>
+      'Il 2D fa risparmiare batteria. Auto lo sceglie sui telefoni modesti.';
+
+  @override
   String get settingsSoundsTitle => 'Audio';
 
   @override

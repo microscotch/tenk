@@ -1004,6 +1004,36 @@ abstract class AppLocalizations {
   /// **'Panachée'**
   String get settingsDiceVaried;
 
+  /// Réglage choisissant le rendu des dés, 3D ou 2D (section Dés).
+  ///
+  /// In fr, this message translates to:
+  /// **'Rendu des dés'**
+  String get settingsDiceRenderingLabel;
+
+  /// Rendu des dés : 2D sur un téléphone modeste, 3D sinon.
+  ///
+  /// In fr, this message translates to:
+  /// **'Auto'**
+  String get settingsDiceRenderingAuto;
+
+  /// Rendu des dés : toujours en 3D.
+  ///
+  /// In fr, this message translates to:
+  /// **'3D'**
+  String get settingsDiceRendering3d;
+
+  /// Rendu des dés : toujours en 2D, plus économe en batterie.
+  ///
+  /// In fr, this message translates to:
+  /// **'2D'**
+  String get settingsDiceRenderingFlat;
+
+  /// Explication sous le choix du rendu des dés.
+  ///
+  /// In fr, this message translates to:
+  /// **'La 2D économise la batterie. Auto la choisit sur les téléphones modestes.'**
+  String get settingsDiceRenderingHint;
+
   /// Titre de la section réglages consacrée au son.
   ///
   /// In fr, this message translates to:

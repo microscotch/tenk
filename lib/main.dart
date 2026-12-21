@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'l10n/generated/app_localizations.dart';
+import 'state/dice_rendering_providers.dart';
 import 'state/online_providers.dart';
 import 'state/room_link_providers.dart';
 import 'state/settings_providers.dart';
@@ -12,6 +13,7 @@ import 'ui/screens/splash_screen.dart';
 import 'ui/sound_effects.dart';
 import 'ui/theme.dart';
 import 'ui/widgets/casino_felt_background.dart';
+import 'ui/widgets/die_widget.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -51,6 +53,9 @@ class Le10000App extends ConsumerWidget {
 
     final languageOverride = ref.watch(settingsProvider).languageOverride;
     final themeChoice = ref.watch(settingsProvider.select((s) => s.themeChoice));
+    // Dés 2D ou 3D (réglage « Rendu des dés ») : transmis à tous les dés par
+    // [FlatDiceScope], sous les routes comme dans les dialogues.
+    final flatDice = ref.watch(flatDiceProvider);
 
     return MaterialApp(
       title: 'TenK',
@@ -76,7 +81,10 @@ class Le10000App extends ConsumerWidget {
       },
       builder: (context, child) => withPlatformTextScale(
         context,
-        Stack(children: [const CasinoFeltBackground(), ?child]),
+        FlatDiceScope(
+          flat: flatDice,
+          child: Stack(children: [const CasinoFeltBackground(), ?child]),
+        ),
       ),
       navigatorObservers: [routeObserver],
       home: const SplashScreen(),

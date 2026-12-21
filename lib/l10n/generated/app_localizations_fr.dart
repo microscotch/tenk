@@ -560,6 +560,22 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsDiceVaried => 'Panachée';
 
   @override
+  String get settingsDiceRenderingLabel => 'Rendu des dés';
+
+  @override
+  String get settingsDiceRenderingAuto => 'Auto';
+
+  @override
+  String get settingsDiceRendering3d => '3D';
+
+  @override
+  String get settingsDiceRenderingFlat => '2D';
+
+  @override
+  String get settingsDiceRenderingHint =>
+      'La 2D économise la batterie. Auto la choisit sur les téléphones modestes.';
+
+  @override
   String get settingsSoundsTitle => 'Sons';
 
   @override
