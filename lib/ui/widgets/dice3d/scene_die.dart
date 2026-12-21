@@ -51,6 +51,12 @@ Matrix4 dieFacePlacement(String face, {int topQuarterTurns = 0}) {
 /// GPU), avec une texture par face (fond + pips) générée à la volée et mise
 /// en cache par (valeur, état visuel). Utilisé uniquement quand [isSupported]
 /// est vrai ; sinon [DieWidget] retombe sur un rendu Matrix4/Transform.
+///
+/// La scène n'est redessinée à chaque image que pendant un lancer : au repos,
+/// son ticker est coupé (`autoTick`) et elle ne se redessine que quand le dé
+/// change (valeur, état, couleur). Un ticker permanent par dé gardait l'écran
+/// à 60-90 images/s même immobile — une dizaine de rendus 3D par image, qui
+/// vidaient la batterie des téléphones modestes.
 class Scene3DDie extends StatefulWidget {
   final int value;
   final DieVisualState state;
@@ -155,7 +161,10 @@ class _Scene3DDieState extends State<Scene3DDie> with SingleTickerProviderStateM
 
   void _reportRollEnd(AnimationStatus status) {
     if (status != AnimationStatus.completed || !_rolling) return;
-    _rolling = false;
+    // Pose finale avant de couper le ticker de la scène : le dernier tick a pu
+    // passer avant que la progression n'atteigne 1.
+    _onTick(Duration.zero, 0);
+    setState(() => _rolling = false);
     widget.onRollEnd?.call();
   }
 
@@ -167,6 +176,10 @@ class _Scene3DDieState extends State<Scene3DDie> with SingleTickerProviderStateM
 
   /// Construit le dé sans attendre, si les six textures sont déjà prêtes.
   bool _buildFacesNow() {
+    // Sans ticker au repos, une scène dessinée avant que le moteur soit prêt
+    // resterait vide jusqu'au prochain changement : on passe alors par
+    // [_buildFaces], qui l'attend.
+    if (!Scene.isReadyToRender) return false;
     final values = dieFaceValues(widget.value, quarterTurns: _motion.quarterTurns);
     final textures = <MapEntry<String, Texture2D>>[];
     for (final e in values.entries) {
@@ -187,6 +200,7 @@ class _Scene3DDieState extends State<Scene3DDie> with SingleTickerProviderStateM
       values.entries
           .map((e) async => MapEntry(e.key, await DiceFaceTextures.get(e.value, widget.state, widget.bodyColor))),
     );
+    await Scene.initializeStaticResources();
     if (!mounted || generation != _loadGeneration) return;
     _applyFaces(textures);
     setState(() => _facesReady = true);
@@ -236,12 +250,18 @@ class _Scene3DDieState extends State<Scene3DDie> with SingleTickerProviderStateM
                 builder: (context, child) => DieBounce(hop: _motion.hopAt(_controller.value), size: _size, child: child!),
                 // Silhouette arrondie comme celle des dés du menu : le contour du
                 // cube tel que la caméra le voit, dont chaque coin est adouci.
-                child: ClipPath(
-                  clipper: _DieSilhouetteClipper(_motion, _controller, _size),
-                  child: SceneView(
-                    _scene,
-                    camera: PerspectiveCamera(position: Vector3(0, 0, -_cameraDistance)),
-                    onTick: _onTick,
+                // Isolé : un redessin voisin (fondu, défilement, anneau du
+                // popup de craque) ne refait pas le rendu 3D du dé.
+                child: RepaintBoundary(
+                  child: ClipPath(
+                    clipper: _DieSilhouetteClipper(_motion, _controller, _size),
+                    child: SceneView(
+                      _scene,
+                      camera: PerspectiveCamera(position: Vector3(0, 0, -_cameraDistance)),
+                      onTick: _onTick,
+                      // Redessin à chaque image pendant le lancer seulement.
+                      autoTick: _rolling,
+                    ),
                   ),
                 ),
               )
