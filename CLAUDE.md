@@ -213,7 +213,7 @@ from widgets. `lib/state/**` (Riverpod notifiers) is the only layer allowed to b
   only once the hand's dice are shown — `ScoreSheet.handRevealed` — so the colour never spoils the roll), and under it
   the gap, written as in the score grid preceded by the gap to the neighbouring line — "<N+1>, <N> devant" / "<N>, <N-1> derrière"
   (`gridGapAhead` / `gridGapBehind`, by the sign of `radarDifference`'s `RadarGap.near`; only "<N> devant" / "<N> derrière" when
-  `far` is null; a plain "0" when nil with no barrable score to show): `near` is their score minus the potential when the potential is above it, otherwise
+  `far` is null; a plain "0" when nil with no barrable score to show) — only **reachable** lines count: when the reference player can't stop on the potential (a taken-over hand not yet rolled, a full hand, below the minimum… — `ScoreSheet.canStop`, fed by `_gridBankable`, and `radarDifference(..., canStop: false)`), a line equal to it is neither aimed at nor shown in red, since any scoring roll adds at least 50: `near` is their score minus the potential when the potential is above it, otherwise
   `nextBarrableScore` (their lowest non-barred line ≥ the potential) minus the potential; `far` is the same gap to their next
   non-barred line above that barrable score (ahead) or below their score (behind), lines at 0 excluded, always null on a live line. `barsAnotherPlayer` says
   whether stopping on the potential would strike someone out (the hand label's green).
@@ -441,6 +441,11 @@ from widgets. `lib/state/**` (Riverpod notifiers) is the only layer allowed to b
     dialog or the pass-device screen covers the game, so close those first (and wait out the 300 ms control lock).
     A bust entry starts with the points it cost (`bustedHandScore`, the same number as the bust dialog):
     "1250 : Craqué ! => 3000 petit trait".
+    A roll that scores but busts (`exceedsTarget`, `fullHandAtTarget`) is first summarised — the dice it had to keep
+    (`minimumUnavoidableGain`), their points, the hand total and, for an overshoot, the total it would have reached —
+    so the log says what led to the bust. The log's entries and view live in `lib/ui/game_log.dart` (`GameLogEntry`,
+    `logEntriesForStep`, `bustLogEntries`, `GameLogView`, `showGameLogSheet`), shared with the game-over screen, whose
+    "Historique" button rebuilds the whole log from the saved journal (`gameLogFromRecord`; online emotes aren't in it).
   - **The "Main courante" frame label**: the hand score, then — below the turn minimum — only "(<500)" in red (the hand is still below it);
     otherwise "→ {potential}", the player's total if that hand were kept (shown even on a full hand, where stopping
     isn't allowed): red when it ends in 50, green when it would strike another player out (`barsAnotherPlayer`)

@@ -96,7 +96,10 @@ une partie rejouable à l'identique.
   devant, juste en dessous de son score derrière (nul s'il n'y en a pas, et toujours nul en direct) ; la ligne l'écrit
   sous le score : « N+1, N devant » / « N, N-1 derrière », ou « N devant » / « N derrière » sans voisine
   (`gridGapAhead` / `gridGapBehind`, selon le signe). Quand
-  cet écart est nul, la ligne affiche à sa place ce score barrable, en rouge. La zone de droite de la ligne a une largeur
+  cet écart est nul, la ligne affiche à sa place ce score barrable, en rouge. Seuls les scores **atteignables** comptent :
+  quand le joueur de référence ne peut pas s'arrêter sur son potentiel (main reprise pas encore relancée, main pleine,
+  sous le minimum… — `ScoreSheet.canStop`, `radarDifference(..., canStop: false)`), il devra relancer, et tout lancer
+  qui marque ajoute au moins 50 : une ligne égale au potentiel n'est ni visée par l'écart ni mise en rouge. La zone de droite de la ligne a une largeur
   fixe pour le score, et la ligne **ne change pas de hauteur** : la pastille est suivie de deux lignes — le nom avec le score
   en face (`_nameLine`), puis, dessous (`_radarLine`), le robot, la médaille et « pas encore entré » à gauche, la valeur du
   radar à droite — qui débordent dans la marge de la ligne, un texte invisible donnant la hauteur d'origine.
